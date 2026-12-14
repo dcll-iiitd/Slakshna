@@ -438,8 +438,7 @@ Related settings: `lora.enabled: false` switches to full fine-tuning (use `lr` a
 - DDP only: no FSDP or QLoRA for re-rankers (a non-DDP `strategy` is ignored with a warning).
 - If the base checkpoint's head has a different number of labels (e.g. a 2-label cross-encoder), the head is re-initialised to one score, identically on every node.
 - LoRA targets every Linear layer except the head by default (`target_modules: ["auto"]`). The head is always trained and exported with the LoRA weights.
-- Verified: LoRA and full fine-tuning standalone on 2 GPUs, and three federated rounds on a single node with a small cross-encoder and synthetic data. Not verified: multi-node federation, full fine-tuning in the federated flow, and quality on real retrieval data.
-- Tests: `pytest Bhaskera/src/bhaskera/tests/test_reranker.py` (CPU only).
+
 
 ### Troubleshooting
 

@@ -363,6 +363,93 @@ Before starting the federated training process, you must tokenize your dataset. 
 
 ---
 
+## Re-ranker (cross-encoder) training
+
+Besides causal-LM fine-tuning, SLAKSHNA/Bhaskera can train **cross-encoder re-rankers**: models that score a (query, passage) pair, used to re-order first-stage retrieval results. It works standalone (Bhaskera) and federated (`ml_engine.py`).
+
+### Choosing the training type
+
+The only switch is the top-level `task` key. It defaults to `causal_lm`, so existing configs are unchanged.
+
+| | Normal LLM training | Re-ranker training |
+|---|---|---|
+| `task` | omit, or `causal_lm` | `reranker` |
+| `model.name` | causal LM (OLMo, Qwen, Llama...) | sequence-classification model (e.g. `cross-encoder/ms-marco-MiniLM-L-6-v2`, BGE/XLM-R/BERT rerankers, or a decoder such as Qwen) |
+| data keys | `data.name`, `format`, `tokenized_path`, `train_path` | `data.train_path`, optional `data.val_path` |
+| tokenisation step | yes (cached) | none: pairs are tokenised on the fly |
+| extra section | - | `reranker:` |
+| `training.distributed.strategy` | `fsdp` or `ddp` | `ddp` only |
+| loss | next-token cross-entropy | listwise / pairwise / pointwise ranking loss |
+| validation metrics | loss, perplexity | MRR@k, NDCG@k, Recall@k |
+
+All nodes in one federation must use the same `task`, model and LoRA settings, because they exchange weight deltas.
+
+### Data format
+
+JSONL, `.json` array or `.parquet`; `train_path`/`val_path` may be a file, a directory or a glob. Two row layouts are accepted and detected per row (they may be mixed in one file):
+
+```json
+{"query": "...", "positives": ["..."], "negatives": ["..."]}
+{"query": "...", "passage": "...", "label": 1}
+```
+
+- Grouped rows: aliases `positive|pos|pos_passages` and `negative|neg|negs|hard_negatives` work, either side may be a single string, and a passage may be `{"title": "...", "text": "..."}`.
+- Pointwise rows are grouped by query text. `label > reranker.positive_threshold` (default 0.5) is positive, so graded labels (0-3) work. Aliases: `document|text` for the passage and `score|relevance` for the label.
+- Queries with no positive are dropped (a warning reports how many).
+- Training groups contain 1 positive plus `group_size - 1` negatives. If a query has too few hard negatives, random passages from other queries fill the rest.
+
+### Standalone
+
+```bash
+python Bhaskera/scripts/make_reranker_sample.py --out Bhaskera/dataset/reranker_sample   # optional smoke-test data
+bhaskera-train --config Bhaskera/configs/reranker.yaml --num-workers 2
+```
+
+`Bhaskera/configs/reranker.yaml` is a commented template. Checkpoints go to `checkpoint.save_dir` (`step_*/`, with `adapter_model.safetensors` holding LoRA + head when LoRA is on) plus `reranker_metrics.json` with the final validation metrics.
+
+### Federated
+
+1. Copy `examples/reranker/node_template.yaml` to each node's `node_template.yaml`.
+2. Point `data.train_path` (and `val_path`) at that node's local data.
+3. Start the nodes as usual. Each round trains `training.max_steps` optimizer steps, then shares the sparsified, clipped LoRA + classification-head delta and aggregates peers' deltas with trust weights, as in the LLM flow.
+4. Each round's `metadata` reports the loss plus MRR/NDCG when `val_path` is set.
+
+Keep `training.seed` identical on all nodes: it fixes the shared head/LoRA starting point. Data position carries over between rounds (`--resume-samples`, `--resume-epoch`), and a full pass over the data reshuffles it.
+
+### `reranker:` options
+
+| Key | Default | Meaning |
+|---|---|---|
+| `loss` | `listwise` | `listwise` (softmax CE over the group), `pairwise` (RankNet), `pointwise` (BCE) |
+| `group_size` | 8 | passages per query per step (1 positive + the rest negatives), >= 2 |
+| `max_length` | 512 | max tokens per (query, passage) pair |
+| `temperature` | 1.0 | divides scores before the loss |
+| `positive_threshold` | 0.5 | pointwise rows: `label >` this is positive |
+| `eval_ks` | `[1, 10]` | k values for MRR/NDCG/Recall |
+| `eval_max_queries` | 1000 | validation queries scored per evaluation |
+| `eval_max_candidates` | 100 | candidates scored per validation query (positives are never dropped) |
+| `eval_batch_size` | 64 | pairs per forward pass at evaluation |
+| `eval_at_end` | true | always evaluate when the run/round ends (needs `val_path`) |
+
+Related settings: `lora.enabled: false` switches to full fine-tuning (use `lr` around 2e-5 instead of 2e-4). `evaluation.enabled: true` adds periodic validation every `evaluation.validation.every_n_steps` / `every_n_epochs`. `training.batch_size` counts queries per GPU, so each micro-step scores `batch_size x group_size` pairs.
+
+### Notes and limits
+
+- DDP only: no FSDP or QLoRA for re-rankers (a non-DDP `strategy` is ignored with a warning).
+- If the base checkpoint's head has a different number of labels (e.g. a 2-label cross-encoder), the head is re-initialised to one score, identically on every node.
+- LoRA targets every Linear layer except the head by default (`target_modules: ["auto"]`). The head is always trained and exported with the LoRA weights.
+- Verified: LoRA and full fine-tuning standalone on 2 GPUs, and three federated rounds on a single node with a small cross-encoder and synthetic data. Not verified: multi-node federation, full fine-tuning in the federated flow, and quality on real retrieval data.
+- Tests: `pytest Bhaskera/src/bhaskera/tests/test_reranker.py` (CPU only).
+
+### Troubleshooting
+
+- `row N matches neither layout`: a row lacks `positives`/`negatives` or `passage`+`label`.
+- `Not enough queries ... for world_size x batch_size`: lower `training.batch_size` or the GPU count, or add data.
+- `None of the N resume tensors matched`: the node's model/LoRA settings differ from the ones that produced `<id>_base_lora.pth`. Delete that file or align the settings.
+- Loss spikes from batch to batch are normal with small batches; judge progress by validation MRR/NDCG.
+
+---
+
 ## Running the System across Geo-Localized Machines
 
 Try it without a tunnel first: relays plus DHT/pkarr lookup traverse most NATs on their
@@ -463,4 +550,3 @@ When `node-2` runs in malicious mode, it injects a destructive learning rate (`l
 ## 📄 License
 
 This project is licensed under the **Apache License 2.0** — see the [LICENSE](file:///mnt/disk1/slakshna/slakshnaFL/SLAKSHNA/LICENSE) file for details.
-

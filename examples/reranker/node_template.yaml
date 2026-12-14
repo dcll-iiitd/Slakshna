@@ -1,0 +1,48 @@
+# Federated cross-encoder re-ranker. Copy over node_template.yaml (or point your node at it).
+# Each node trains on its OWN data; LoRA + classification-head deltas are shared over the mesh.
+# Data layouts (see Bhaskera/configs/reranker.yaml):
+#   {"query": "...", "positives": ["..."], "negatives": ["..."]}
+#   {"query": "...", "passage": "...", "label": 1}
+task: reranker
+
+federated:
+  mode: "finetuning"      # LoRA (recommended). lora.enabled: false = full fine-tuning
+  optimizer: "adamw"
+  trust_beta: 0.1
+  total_epochs: 8         # federated rounds; 0 = run until stopped
+
+model:
+  name: "cross-encoder/ms-marco-MiniLM-L-6-v2"
+  dtype: "bfloat16"
+
+data:
+  train_path: "/path/to/this/node/train.jsonl"   # file, directory or glob; no tokenisation step
+  val_path:   "/path/to/this/node/val.jsonl"     # optional: enables MRR/NDCG reporting each round
+
+reranker:
+  loss: listwise          # listwise | pairwise | pointwise
+  group_size: 8
+  max_length: 256
+  eval_ks: [1, 10]
+
+lora:
+  enabled: true
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: ["auto"]
+
+training:
+  batch_size: 8
+  grad_accum: 2
+  lr: 2.0e-4
+  warmup_steps: 0
+  max_steps: 50           # optimizer steps per federated round
+  num_epochs: 1
+  seed: 42                # keep identical on all nodes: it fixes the shared head/LoRA init
+
+evaluation:
+  enabled: false          # a final eval still runs each round when val_path is set
+
+checkpoint:
+  sync_interval: 1

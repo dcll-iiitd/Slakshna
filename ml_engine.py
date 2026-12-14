@@ -217,6 +217,18 @@ def prepare_bhaskera_config(my_id, is_malicious, training_mode="finetuning", sta
     return config_path, node_cache_dir, node_ckpt_dir
 
 
+def auto_model_cls(task):
+    """HF auto class for the base model of a given training task."""
+    from transformers import AutoModelForCausalLM, AutoModelForSequenceClassification
+    return AutoModelForSequenceClassification if task == "reranker" else AutoModelForCausalLM
+
+
+def load_for_task(task, name, **kwargs):
+    if task == "reranker":
+        return auto_model_cls(task).from_pretrained(name, num_labels=1, ignore_mismatched_sizes=True, **kwargs)
+    return auto_model_cls(task).from_pretrained(name, **kwargs)
+
+
 def flatten_tensors(delta_dict):
     tensors = []
     for k in sorted(delta_dict.keys()):
@@ -296,6 +308,7 @@ def main():
     with open(os.path.join(BASE_DIR, "node_template.yaml"), "r") as f:
         template_config = yaml.safe_load(f)
     
+    TASK = str(template_config.get("task", "causal_lm")).lower()
     TRAINING_MODE = template_config.get("federated", {}).get("mode", "finetuning")
     # If lora is explicitly disabled, we are doing full-parameter fine-tuning which follows the pretraining logic
     if not template_config.get("lora", {}).get("enabled", True):
@@ -306,8 +319,12 @@ def main():
         if not os.path.exists(local_model_dir):
             print(f"[{my_id}] Base model not found locally. Downloading from HuggingFace to {local_model_dir}...", file=sys.stderr)
             hf_model_name = template_config.get("model", {}).get("name", "TinyLlama/TinyLlama-1.1B-intermediate-step-1431k-3T")
-            from transformers import AutoModelForCausalLM, AutoTokenizer
-            model_tmp = AutoModelForCausalLM.from_pretrained(hf_model_name, torch_dtype=torch.bfloat16)
+            from transformers import AutoTokenizer
+            # Same seed on every node => identical freshly-initialised re-ranker head.
+            torch.manual_seed(int(template_config.get("training", {}).get("seed", 42)))
+            # Re-ranker full fine-tuning keeps fp32 master weights (bf16 AdamW is lossy).
+            model_tmp = load_for_task(TASK, hf_model_name,
+                                      torch_dtype=torch.float32 if TASK == "reranker" else torch.bfloat16)
             tokenizer_tmp = AutoTokenizer.from_pretrained(hf_model_name)
             model_tmp.save_pretrained(local_model_dir)
             tokenizer_tmp.save_pretrained(local_model_dir)
@@ -401,7 +418,7 @@ def main():
             os.makedirs(tokenized_path, exist_ok=True)
             has_parquets = False
 
-        if not has_parquets:
+        if not has_parquets and TASK != "reranker":  # re-rankers read raw JSONL directly
             subprocess.run([sys.executable, "-m", "bhaskera.launcher.tokenize", "--config", config_path], check=True)
 
         if os.path.exists(tokenized_path):
@@ -479,6 +496,7 @@ def main():
                             
             # Calculate current epoch based on previous runs for this node
             current_epoch = 0
+            dataset_passes = 0   # completed passes over the data (sentinel rows), for shuffle seeding
             last_samples = 0
             last_tokens = 0
             if os.path.exists(loss_csv_path):
@@ -488,6 +506,8 @@ def main():
                         if len(parts) >= 3 and parts[1] == my_id:
                             try:
                                 ep = int(parts[2])
+                                if len(parts) >= 7 and parts[6] == "0":
+                                    dataset_passes += 1
                                 if ep >= current_epoch:
                                     current_epoch = ep
                                     if len(parts) >= 8:
@@ -505,6 +525,8 @@ def main():
                 cmd.extend(["--resume-samples", str(last_samples)])
             if last_tokens > 0:
                 cmd.extend(["--resume-tokens", str(last_tokens)])
+            if TASK == "reranker" and dataset_passes > 0:
+                cmd.extend(["--resume-epoch", str(dataset_passes)])
 
             process = subprocess.Popen(
                 cmd, 
@@ -573,6 +595,16 @@ def main():
     # # Save delta (simulate the delta_i.pth format expected by peers)
     # delta_i_fp16 = {k: v.half() if torch.is_tensor(v) else v for k, v in delta_i.items()}
     # torch.save(delta_i_fp16, my_delta_path)
+    # Re-ranker LoRA, first round: the trainer recorded the exact adapter state it started
+    # from (fresh LoRA + classification head, identical on every node). Use it as the
+    # baseline so the delta is "trained - initial" rather than the raw weights; sparsifying
+    # raw weights would wipe out the head.
+    if TASK == "reranker" and TRAINING_MODE == "finetuning" and not old_sd:
+        init_path = os.path.join(ckpt_dir, "adapter_init.safetensors")
+        if os.path.exists(init_path):
+            import safetensors.torch
+            old_sd = {k: v.to(device) for k, v in safetensors.torch.load_file(init_path).items()}
+
     # 4. Extract and Sparsify LoRA Weights
     from pathlib import Path
     from bhaskera.distributed.checkpoint import _dcp_load, _STEP_RE
@@ -590,7 +622,9 @@ def main():
     if steps_taken_in_this_round == 0:
         print(f"[{my_id}] No valid training steps taken in this round. Yielding zero delta.", file=sys.stderr)
         delta_i = {"dummy": torch.zeros(1, device=device)}
-    elif step_dirs:
+    elif step_dirs and not (TASK == "reranker" and TRAINING_MODE == "finetuning"):
+        # (Re-ranker LoRA skips this DCP path: its adapter_model.safetensors already holds
+        # LoRA + classification head under the keys used by _base_lora.pth.)
         latest_step_dir = str(step_dirs[-1])
         
         if TRAINING_MODE == "pretraining":
@@ -859,9 +893,9 @@ def main():
     else:
         # Pretraining: Apply delta to base model and save
         local_model_dir = os.path.join(MODEL_DIR, f"{my_id}_base_full")
-        from transformers import AutoModelForCausalLM
         print(f"[{my_id}] Applying full-parameter aggregated updates to base model...", file=sys.stderr)
-        model_tmp = AutoModelForCausalLM.from_pretrained(local_model_dir, torch_dtype=torch.bfloat16)
+        model_tmp = load_for_task(TASK, local_model_dir,
+                                  torch_dtype=torch.float32 if TASK == "reranker" else torch.bfloat16)
         sd = model_tmp.state_dict()
         for k, update in delta_agg.items():
             if k in sd:
@@ -938,11 +972,20 @@ def main():
     #     "metadata": f"Acc: {accuracy_percentage:.1f}% | Malicious: {is_malicious} | Mode: LLM LoRA",
     # }
     # print(json.dumps(output))
+    rr_info = ""
+    if TASK == "reranker":
+        try:
+            with open(os.path.join(ckpt_dir, "reranker_metrics.json")) as f_m:
+                rm = json.load(f_m)
+            rr_info = " | Reranker: " + " ".join(
+                f"{k}={v:.4f}" for k, v in rm.items() if k.startswith(("mrr@", "ndcg@")))
+        except Exception:
+            pass
     output = {
         "validation_score": float(score),
         "model_hash": model_hash,
         "weights": w_i,
-        "metadata": f"Loss: {score:.4f} | Mode: SparseLoCo | Delta: {DELTA_FORMAT}/v{DELTA_VERSION}",
+        "metadata": f"Loss: {score:.4f}{rr_info} | Mode: SparseLoCo | Delta: {DELTA_FORMAT}/v{DELTA_VERSION}",
         "compressed_delta": b64_delta,  # Sending the actual weights to Rust
         "round": state["round"],
         "total_epochs": total_epochs,

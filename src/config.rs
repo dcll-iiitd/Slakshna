@@ -25,13 +25,23 @@ pub struct Config {
 pub struct InferenceConfig {
     #[serde(default)]
     pub enabled: bool,
-    /// Adapter selection strategy: "trust" (highest local trust score),
+    /// Adapter selection strategy for `/infer`: "trust" (highest inference trust,
+    /// i.e. best answer feedback so far),
     /// "self" (this node's own personalised adapter) or "latest" (newest round).
     #[serde(default = "default_selection")]
     pub selection: String,
-    /// Adapters from nodes whose locally-computed trust is below this are ignored.
+    /// Adapters from nodes whose capability trust (inference trust for `/infer`,
+    /// decision trust for `/decide`; both in [-1, 1], 0 = no feedback yet) is below
+    /// this are ignored. An explicit `from_node(s)` bypasses it.
     #[serde(default)]
     pub min_trust: f64,
+    /// How fast inference and decision trust follow feedback (0..1): each feedback
+    /// moves a node's score this fraction of the way towards the new signal.
+    #[serde(default = "default_trust_rate")]
+    pub trust_rate: f64,
+    /// How long after an answer/decision its feedback endpoint still accepts it.
+    #[serde(default = "default_feedback_ttl")]
+    pub feedback_ttl_secs: u64,
     /// How many fetched adapters are kept on disk (own adapters are never evicted).
     #[serde(default = "default_cache_max_adapters")]
     pub cache_max_adapters: usize,
@@ -65,7 +75,7 @@ pub struct InferenceConfig {
     /// member's influence is bounded by its weight) or "logit_mean".
     #[serde(default = "default_combine")]
     pub combine: String,
-    /// Softmax temperature turning local trust into mixing weights.
+    /// Softmax temperature turning decision trust into mixing weights.
     #[serde(default = "default_weight_temperature")]
     pub weight_temperature: f64,
     /// Re-score the options under this many cyclic re-orderings and average,
@@ -85,9 +95,11 @@ pub struct InferenceConfig {
 
 fn default_decision_k() -> usize { 3 }
 fn default_combine() -> String { "prob_mean".to_string() }
-// Trust scores are per-round averages on a ~0..1 scale (see `rank_trust`), so
-// differences between peers are small; a low temperature keeps them meaningful.
+// Decision trust lies in [-1, 1] and moves gradually with feedback, so differences
+// between peers are small at first; a low temperature keeps them meaningful.
 fn default_weight_temperature() -> f64 { 0.1 }
+fn default_trust_rate() -> f64 { 0.2 }
+fn default_feedback_ttl() -> u64 { 24 * 3600 }
 fn default_permutations() -> u32 { 0 }
 fn default_calibration_temperature() -> f64 { 1.0 }
 fn default_fetch_timeout() -> u64 { 30 }
@@ -104,6 +116,8 @@ impl Default for InferenceConfig {
             enabled: false,
             selection: default_selection(),
             min_trust: 0.0,
+            trust_rate: default_trust_rate(),
+            feedback_ttl_secs: default_feedback_ttl(),
             cache_max_adapters: default_cache_max_adapters(),
             max_adapter_bytes: default_max_adapter_bytes(),
             base_model: String::new(),

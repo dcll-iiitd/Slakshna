@@ -30,7 +30,9 @@ impl FromStr for Strategy {
 
 pub struct SelectionContext<'a> {
     pub own_node_id: &'a str,
-    /// This node's own view of every peer's trust (from `trust_rankings`).
+    /// This node's trust per node for the capability being served: inference trust
+    /// for `/infer`, decision trust for `/decide` (see `inference::trust`).
+    /// Independent of training trust.
     pub local_trust: &'a HashMap<String, f64>,
     pub min_trust: f64,
     /// Adapters for any other base model are skipped. Empty disables the check.

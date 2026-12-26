@@ -3,7 +3,7 @@ federated:
   optimizer: muon
   trust_beta: 0.1
   trust_init: uniform
-  eval_mode: cosine
+  eval_mode: both
   eval_method: first_order
   eval_batches: 4
   eval_max_len: 1024

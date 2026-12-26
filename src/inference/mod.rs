@@ -6,6 +6,7 @@
 //! Python sidecar (Bhaskera `serve` branch + PEFT).
 
 pub mod selector;
+pub mod trust;
 
 use crate::config::Config;
 use crate::history::{BoxError, UpdateHistory};
@@ -14,6 +15,7 @@ use crate::network::Network;
 use crate::registry::{AdapterMeta, AdapterRegistry};
 use crate::state::State;
 use selector::{select, select_top_k, SelectionContext, Strategy};
+use trust::{brier_skill, InferenceTrust, TrustChange, DECISION_TRUST_FILE};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -68,10 +70,93 @@ pub struct AdapterInfo {
 
 #[derive(Debug, Serialize)]
 pub struct InferResponse {
+    /// Pass back to `POST /infer/feedback` to score this answer. `None` when the base
+    /// model answered (no adapter, so no node to credit).
+    pub request_id: Option<String>,
     pub text: String,
     /// `None` when the base model answered.
     pub adapter: Option<AdapterInfo>,
     pub note: Option<String>,
+}
+
+/// `POST /infer/feedback`: how good one generated answer was.
+#[derive(Debug, Deserialize)]
+pub struct FeedbackRequest {
+    pub request_id: String,
+    /// 1 = correct / fully helpful, 0 = wrong / harmful, 0.5 = neutral.
+    pub score: f64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FeedbackResponse {
+    pub node_id: String,
+    pub round: u64,
+    pub sha256: String,
+    pub answer_score: f64,
+    #[serde(flatten)]
+    pub change: TrustChange,
+}
+
+/// `POST /decide/feedback`: the option that turned out to be correct.
+#[derive(Debug, Deserialize)]
+pub struct DecideFeedbackRequest {
+    pub request_id: String,
+    /// Index into the decision's `options`.
+    pub gold: usize,
+}
+
+/// How one member adapter's distribution scored against the correct option.
+#[derive(Debug, Serialize)]
+pub struct MemberScore {
+    pub node_id: String,
+    pub round: u64,
+    pub sha256: String,
+    /// Probability this member gave the correct option.
+    pub p_gold: f64,
+    pub brier: f64,
+    /// Brier skill vs guessing uniformly, in [-1, 1]; the decision-trust signal.
+    pub skill: f64,
+    pub trust_before: f64,
+    pub trust_after: f64,
+    pub n: u64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct DecideFeedbackResponse {
+    pub gold: usize,
+    pub mixed_choice: usize,
+    pub correct: bool,
+    pub members: Vec<MemberScore>,
+}
+
+/// A generated answer waiting for feedback: which node's adapter produced it.
+struct PendingAnswer {
+    node_id: String,
+    round: u64,
+    sha256: String,
+    at: std::time::Instant,
+}
+
+/// A decision waiting for its correct option: every member's own distribution.
+struct PendingDecision {
+    members: Vec<(DecisionSource, Vec<f64>)>,
+    n_options: usize,
+    mixed_choice: usize,
+    at: std::time::Instant,
+}
+
+/// Upper bound on answers / decisions remembered for feedback; oldest dropped first.
+const MAX_PENDING: usize = 10_000;
+
+fn remember<T>(map: &mut HashMap<String, T>, id: String, item: T, ttl: std::time::Duration, at: fn(&T) -> std::time::Instant) {
+    if map.len() >= MAX_PENDING {
+        map.retain(|_, v| at(v).elapsed() <= ttl);
+    }
+    while map.len() >= MAX_PENDING {
+        let Some(oldest) = map.iter().min_by_key(|(_, v)| at(v)).map(|(k, _)| k.clone()) else { break };
+        map.remove(&oldest);
+    }
+    map.insert(id, item);
 }
 
 #[derive(Serialize)]
@@ -156,7 +241,7 @@ pub struct DecideTiming {
     pub total_ms: f64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Clone)]
 pub struct DecisionSource {
     pub node_id: String,
     pub round: u64,
@@ -167,6 +252,9 @@ pub struct DecisionSource {
 
 #[derive(Debug, Serialize)]
 pub struct DecideResponse {
+    /// Pass back to `POST /decide/feedback` with the correct option once it is known.
+    /// `None` when the base model decided alone (no adapter to credit).
+    pub request_id: Option<String>,
     pub decision: Decision,
     pub timing: DecideTiming,
     /// Which node's adapter each member of `decision.members` came from (same order).
@@ -207,6 +295,12 @@ pub struct InferenceService {
     /// Serialises downloads so two queries for the same adapter fetch it once.
     fetch_locks: Mutex<HashMap<String, Arc<Mutex<()>>>>,
     sidecar: Mutex<Option<tokio::process::Child>>,
+    /// Generated-answer quality per node (`/infer/feedback`). Used by `/infer` selection.
+    inference_trust: Mutex<InferenceTrust>,
+    /// Decision quality per node (`/decide/feedback`, Brier skill). Used by `/decide`.
+    decision_trust: Mutex<InferenceTrust>,
+    pending_answers: Mutex<HashMap<String, PendingAnswer>>,
+    pending_decisions: Mutex<HashMap<String, PendingDecision>>,
 }
 
 impl InferenceService {
@@ -217,7 +311,13 @@ impl InferenceService {
         state: Arc<RwLock<State>>,
         network: Arc<RwLock<MeshNetwork>>,
     ) -> Self {
+        let dir = config.node.data_dir.clone();
+        let rate = config.inference.trust_rate;
         InferenceService {
+            inference_trust: Mutex::new(InferenceTrust::load(&dir, rate)),
+            decision_trust: Mutex::new(InferenceTrust::load_named(&dir, DECISION_TRUST_FILE, rate)),
+            pending_answers: Mutex::new(HashMap::new()),
+            pending_decisions: Mutex::new(HashMap::new()),
             config,
             own_node_id,
             history,
@@ -380,7 +480,7 @@ impl InferenceService {
 
     /// System One: a typed decision (probabilities) over a closed set of options.
     ///
-    /// 3. pick the top-K adapters by this node's own trust (local registry only);
+    /// 3. pick the top-K adapters by this node's DECISION trust (local registry only);
     /// 4-5. fetch the missing ones by hash concurrently, verifying each SHA-256;
     /// 6. every adapter scores the options in ONE forward pass on this machine
     ///    (no generation) and the distributions are mixed with trust weights.
@@ -408,20 +508,23 @@ impl InferenceService {
             let reg = registry.read().await;
             reg.latest_per_node().into_iter().cloned().collect()
         };
-        let local_trust: HashMap<String, f64> = {
-            let history = self.history.read().await;
-            history.trust_rankings(usize::MAX).into_iter().collect()
-        };
+        // Decision trust only (Brier skill from /decide/feedback); training trust and
+        // generated-answer trust are deliberately not used here.
+        let local_trust: HashMap<String, f64> = self.decision_trust.lock().await.scores();
         let mut refs: Vec<&AdapterMeta> = candidates.iter().collect();
+        // An explicit pool is a deliberate choice (testing, collecting feedback), so it
+        // bypasses min_trust; otherwise a peer below it could never be scored again.
+        let mut min_trust = inf.min_trust;
         if let Some(nodes) = &req.from_nodes {
             refs.retain(|m| nodes.contains(&m.node_id) || m.node_id == self.own_node_id);
+            min_trust = f64::NEG_INFINITY;
         }
         let picked: Vec<(AdapterMeta, f64)> = select_top_k(
             &refs,
             &SelectionContext {
                 own_node_id: &self.own_node_id,
                 local_trust: &local_trust,
-                min_trust: inf.min_trust,
+                min_trust,
                 base_model: &inf.base_model,
             },
             k,
@@ -500,20 +603,139 @@ impl InferenceService {
             forward_passes: decision.forward_passes,
             total_ms: t_start.elapsed().as_secs_f64() * 1000.0,
         };
+        let sources: Vec<DecisionSource> = ready
+            .into_iter()
+            .map(|(m, w, _, hit)| DecisionSource {
+                node_id: m.node_id,
+                round: m.round,
+                sha256: m.sha256,
+                weight: w,
+                cache_hit: hit,
+            })
+            .collect();
+
+        // Remember each member's own distribution, matched to its node by adapter hash,
+        // so the correct option can later be scored against every member.
+        let members: Vec<(DecisionSource, Vec<f64>)> = decision
+            .members
+            .iter()
+            .filter_map(|mem| {
+                let src = sources.iter().find(|s| s.sha256 == mem.name)?;
+                Some((src.clone(), mem.probabilities.clone()))
+            })
+            .collect();
+        let request_id = if members.is_empty() {
+            None
+        } else {
+            let id = uuid::Uuid::new_v4().to_string();
+            let ttl = std::time::Duration::from_secs(inf.feedback_ttl_secs);
+            let pending = PendingDecision {
+                members,
+                n_options: req.options.len(),
+                mixed_choice: decision.choice,
+                at: std::time::Instant::now(),
+            };
+            remember(&mut *self.pending_decisions.lock().await, id.clone(), pending, ttl, |p| p.at);
+            Some(id)
+        };
+
         Ok(DecideResponse {
+            request_id,
             decision,
             timing,
-            sources: ready
-                .into_iter()
-                .map(|(m, w, _, hit)| DecisionSource {
-                    node_id: m.node_id,
-                    round: m.round,
-                    sha256: m.sha256,
-                    weight: w,
-                    cache_hit: hit,
-                })
-                .collect(),
+            sources,
             note: if notes.is_empty() { None } else { Some(notes.join("; ")) },
+        })
+    }
+
+    /// `POST /decide/feedback`: once the correct option is known, score every member
+    /// adapter of that decision and update its node's decision trust. Once per decision.
+    pub async fn decide_feedback(&self, req: DecideFeedbackRequest) -> Result<DecideFeedbackResponse, BoxError> {
+        let ttl = std::time::Duration::from_secs(self.config.inference.feedback_ttl_secs);
+        let pending = self
+            .pending_decisions
+            .lock()
+            .await
+            .remove(&req.request_id)
+            .ok_or("unknown request_id, or feedback was already given for it")?;
+        if pending.at.elapsed() > ttl {
+            return Err("feedback window for this decision has expired".into());
+        }
+        if req.gold >= pending.n_options {
+            return Err(format!("gold must be an option index below {}", pending.n_options).into());
+        }
+        let mut trust = self.decision_trust.lock().await;
+        let mut members = Vec::new();
+        for (src, probs) in &pending.members {
+            let Some((brier, skill)) = brier_skill(probs, req.gold) else { continue };
+            let change = trust.record_signal(&src.node_id, skill);
+            members.push(MemberScore {
+                node_id: src.node_id.clone(),
+                round: src.round,
+                sha256: src.sha256.clone(),
+                p_gold: probs[req.gold],
+                brier,
+                skill,
+                trust_before: change.trust_before,
+                trust_after: change.trust_after,
+                n: change.n,
+            });
+        }
+        if let Err(e) = trust.save() {
+            warn!("⚠️ Could not save decision trust: {}", e);
+        }
+        drop(trust);
+        info!(
+            "📝 Decision feedback (gold {}): {}",
+            req.gold,
+            members
+                .iter()
+                .map(|m| format!("{} skill {:+.2} trust {:.3}->{:.3}", m.node_id, m.skill, m.trust_before, m.trust_after))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        Ok(DecideFeedbackResponse {
+            gold: req.gold,
+            mixed_choice: pending.mixed_choice,
+            correct: pending.mixed_choice == req.gold,
+            members,
+        })
+    }
+
+    /// `POST /infer/feedback`: credit one generated answer's score to the node whose
+    /// adapter produced it. Once per answer, within `feedback_ttl_secs`.
+    pub async fn infer_feedback(&self, req: FeedbackRequest) -> Result<FeedbackResponse, BoxError> {
+        if !req.score.is_finite() || !(0.0..=1.0).contains(&req.score) {
+            return Err("score must be between 0 and 1".into());
+        }
+        let ttl = std::time::Duration::from_secs(self.config.inference.feedback_ttl_secs);
+        let answer = self
+            .pending_answers
+            .lock()
+            .await
+            .remove(&req.request_id)
+            .ok_or("unknown request_id, or feedback was already given for it")?;
+        if answer.at.elapsed() > ttl {
+            return Err("feedback window for this answer has expired".into());
+        }
+        let change = {
+            let mut trust = self.inference_trust.lock().await;
+            let change = trust.record(&answer.node_id, req.score);
+            if let Err(e) = trust.save() {
+                warn!("⚠️ Could not save inference trust: {}", e);
+            }
+            change
+        };
+        info!(
+            "📝 Answer feedback {:.2} for {}: inference trust {:.3} -> {:.3}",
+            req.score, answer.node_id, change.trust_before, change.trust_after
+        );
+        Ok(FeedbackResponse {
+            node_id: answer.node_id,
+            round: answer.round,
+            sha256: answer.sha256,
+            answer_score: req.score,
+            change,
         })
     }
 
@@ -530,14 +752,15 @@ impl InferenceService {
             let reg = registry.read().await;
             (reg.latest_per_node().into_iter().cloned().collect(), registry.clone())
         };
-        let local_trust: HashMap<String, f64> = {
-            let history = self.history.read().await;
-            history.trust_rankings(usize::MAX).into_iter().collect()
-        };
+        // Generated-answer trust only (feedback from /infer/feedback).
+        let local_trust: HashMap<String, f64> = self.inference_trust.lock().await.scores();
         let mut refs: Vec<&AdapterMeta> = candidates.iter().collect();
+        // An explicit from_node bypasses min_trust (see decide()).
+        let mut min_trust = self.config.inference.min_trust;
         if let Some(n) = req.from_node.as_deref() {
             if refs.iter().any(|m| m.node_id == n) {
                 refs.retain(|m| m.node_id == n);
+                min_trust = f64::NEG_INFINITY;
             } else {
                 warn!("from_node {} has no adapter in the registry; using normal selection", n);
             }
@@ -548,7 +771,7 @@ impl InferenceService {
             &SelectionContext {
                 own_node_id: &self.own_node_id,
                 local_trust: &local_trust,
-                min_trust: self.config.inference.min_trust,
+                min_trust,
                 base_model: &self.config.inference.base_model,
             },
         )
@@ -592,7 +815,23 @@ impl InferenceService {
         }
         let parsed: SidecarResponse = resp.json().await.map_err(|e| format!("bad sidecar reply: {e}"))?;
 
+        let request_id = match &used {
+            Some((m, _, _)) => {
+                let id = uuid::Uuid::new_v4().to_string();
+                let ttl = std::time::Duration::from_secs(self.config.inference.feedback_ttl_secs);
+                let pending = PendingAnswer {
+                    node_id: m.node_id.clone(),
+                    round: m.round,
+                    sha256: m.sha256.clone(),
+                    at: std::time::Instant::now(),
+                };
+                remember(&mut *self.pending_answers.lock().await, id.clone(), pending, ttl, |p| p.at);
+                Some(id)
+            }
+            None => None,
+        };
         Ok(InferResponse {
+            request_id,
             text: parsed.text,
             adapter: used.map(|(m, _, hit)| AdapterInfo {
                 node_id: m.node_id,
@@ -715,10 +954,12 @@ impl InferenceService {
     pub async fn list_adapters(&self) -> Vec<serde_json::Value> {
         let registry = self.network.read().await.registry();
         let reg = registry.read().await;
-        let trust: HashMap<String, f64> = {
+        let training_trust: HashMap<String, f64> = {
             let history = self.history.read().await;
             history.trust_rankings(usize::MAX).into_iter().collect()
         };
+        let inference = self.inference_trust.lock().await;
+        let decision = self.decision_trust.lock().await;
         reg.latest_per_node()
             .into_iter()
             .map(|m| {
@@ -730,7 +971,12 @@ impl InferenceService {
                     "base_model": m.base_model,
                     "rank": m.rank,
                     "advertised_trust": m.trust_score,
-                    "local_trust": trust.get(&m.node_id).copied().unwrap_or(0.0),
+                    // Three independent trusts; each capability uses only its own.
+                    "training_trust": training_trust.get(&m.node_id).copied().unwrap_or(0.0),
+                    "inference_trust": inference.get(&m.node_id).map(|t| t.score).unwrap_or(0.0),
+                    "inference_feedback": inference.get(&m.node_id).map(|t| t.n).unwrap_or(0),
+                    "decision_trust": decision.get(&m.node_id).map(|t| t.score).unwrap_or(0.0),
+                    "decision_feedback": decision.get(&m.node_id).map(|t| t.n).unwrap_or(0),
                     "cached": self.adapters_dir().join(&m.sha256).join(WEIGHTS_FILE).is_file(),
                     "is_self": m.node_id == self.own_node_id,
                 })

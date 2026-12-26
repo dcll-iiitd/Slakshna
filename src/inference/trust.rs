@@ -15,12 +15,19 @@
 //!
 //! So trust rises only when the adapter's answers helped, falls when they did not,
 //! stays put with no feedback, and recent answers count more than old ones.
+//!
+//! The same store type also keeps DECISION trust (System One, `POST /decide/feedback`)
+//! in its own file, `decision_trust.json`. There the signal is each member adapter's
+//! Brier skill score against the known correct option (see [`brier_skill`]): +1 for a
+//! confident correct distribution, 0 for no better than guessing uniformly, negative
+//! for worse. Inference, decision and training trust never mix.
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 pub const TRUST_FILE: &str = "inference_trust.json";
+pub const DECISION_TRUST_FILE: &str = "decision_trust.json";
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct NodeInferenceTrust {
@@ -65,7 +72,12 @@ impl InferenceTrust {
     /// Load from `<data_dir>/inference_trust.json`. A missing or unreadable file
     /// starts empty (every node neutral) rather than failing the node.
     pub fn load(data_dir: &str, rate: f64) -> Self {
-        let path = Path::new(data_dir).join(TRUST_FILE);
+        Self::load_named(data_dir, TRUST_FILE, rate)
+    }
+
+    /// Load a store kept in `<data_dir>/<file>` (one file per capability).
+    pub fn load_named(data_dir: &str, file: &str, rate: f64) -> Self {
+        let path = Path::new(data_dir).join(file);
         let nodes = std::fs::read_to_string(&path)
             .ok()
             .and_then(|s| serde_json::from_str::<HashMap<String, NodeInferenceTrust>>(&s).ok())
@@ -75,7 +87,16 @@ impl InferenceTrust {
 
     /// Credit one answer to `node_id`. The caller validates `answer_score` in [0, 1].
     pub fn record(&mut self, node_id: &str, answer_score: f64) -> TrustChange {
-        let s = signal(answer_score);
+        self.update(node_id, signal(answer_score), answer_score)
+    }
+
+    /// Credit a signal already in [-1, 1] (e.g. a Brier skill score).
+    pub fn record_signal(&mut self, node_id: &str, signal: f64) -> TrustChange {
+        let s = if signal.is_finite() { signal.clamp(-1.0, 1.0) } else { 0.0 };
+        self.update(node_id, s, (s + 1.0) / 2.0)
+    }
+
+    fn update(&mut self, node_id: &str, s: f64, answer_score: f64) -> TrustChange {
         let rate = self.rate;
         let entry = self.nodes.entry(node_id.to_string()).or_default();
         let before = entry.score;
@@ -108,9 +129,52 @@ impl InferenceTrust {
     }
 }
 
+/// Brier score of one distribution against the correct option, and its skill relative
+/// to guessing uniformly: `skill = 1 - brier / (1 - 1/K)`, clipped to [-1, 1].
+/// 1 = all probability on the right option, 0 = no better than uniform, < 0 = worse.
+/// Returns `None` for an empty distribution or an out-of-range `gold`.
+pub fn brier_skill(probs: &[f64], gold: usize) -> Option<(f64, f64)> {
+    let k = probs.len();
+    if k < 2 || gold >= k || probs.iter().any(|p| !p.is_finite()) {
+        return None;
+    }
+    let brier: f64 = probs
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let y = if i == gold { 1.0 } else { 0.0 };
+            (p - y) * (p - y)
+        })
+        .sum();
+    let uniform = 1.0 - 1.0 / k as f64;
+    Some((brier, (1.0 - brier / uniform).clamp(-1.0, 1.0)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn brier_skill_rewards_only_better_than_guessing() {
+        let (b, s) = brier_skill(&[0.0, 1.0, 0.0, 0.0], 1).unwrap();
+        assert_eq!(b, 0.0);
+        assert_eq!(s, 1.0);
+        let (_, s) = brier_skill(&[0.25; 4], 2).unwrap();
+        assert!(s.abs() < 1e-12, "uniform guess must give 0, got {s}");
+        let (_, s) = brier_skill(&[1.0, 0.0, 0.0, 0.0], 3).unwrap();
+        assert_eq!(s, -1.0);
+        assert!(brier_skill(&[0.5, 0.5], 2).is_none());
+    }
+
+    #[test]
+    fn decision_signal_moves_trust_both_ways() {
+        let mut t = InferenceTrust::new(0.2);
+        t.record_signal("good", 1.0);
+        t.record_signal("bad", -1.0);
+        t.record_signal("guess", 0.0);
+        let s = t.scores();
+        assert!(s["good"] > 0.0 && s["bad"] < 0.0 && s["guess"] == 0.0);
+    }
 
     #[test]
     fn no_feedback_means_neutral() {

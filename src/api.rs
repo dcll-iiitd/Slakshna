@@ -2,7 +2,7 @@ use crate::history::{ UpdateHistory, BoxError };
 use crate::config::Config;
 use crate::state::State;
 use crate::network::Network;
-use crate::inference::{ DecideRequest, InferRequest, InferenceService };
+use crate::inference::{ DecideFeedbackRequest, DecideRequest, FeedbackRequest, InferRequest, InferenceService };
 use axum::{
     extract::{ Path, State as AxumState, WebSocketUpgrade, ws::{ WebSocket, Message } },
     http::StatusCode,
@@ -53,6 +53,8 @@ pub async fn start_api_server(
         .route("/adapters", get(get_adapters))
         .route("/infer", post(post_infer))
         .route("/decide", post(post_decide))
+        .route("/infer/feedback", post(post_infer_feedback))
+        .route("/decide/feedback", post(post_decide_feedback))
         .route("/ws", get(ws_handler))
         .layer(CorsLayer::permissive())
         .with_state(app_state);
@@ -81,7 +83,9 @@ async fn index() -> impl IntoResponse {
             "inference": {
                 "adapters": "GET /adapters",
                 "infer": "POST /infer {prompt, max_tokens?, temperature?, selection?}",
-                "decide": "POST /decide {state, question, options[], k?, combine?, permutations?, calibration_temperature?}"
+                "decide": "POST /decide {state, question, options[], k?, combine?, permutations?, calibration_temperature?}",
+                "infer_feedback": "POST /infer/feedback {request_id, score in [0, 1]}",
+                "decide_feedback": "POST /decide/feedback {request_id, gold option index}"
             },
             "network": {
                 "leaderboard": "GET /leaderboard",
@@ -280,6 +284,40 @@ async fn post_decide(
         Err(e) => (
             StatusCode::BAD_GATEWAY,
             Json(serde_json::json!({ "success": false, "error": "decision_failed", "message": e.to_string() })),
+        ).into_response(),
+    }
+}
+
+/// Score an earlier `/infer` answer by its `request_id` (inference trust only).
+async fn post_infer_feedback(
+    AxumState(state): AxumState<SharedState>,
+    Json(req): Json<FeedbackRequest>
+) -> impl IntoResponse {
+    let Some(svc) = &state.inference else {
+        return inference_disabled().into_response();
+    };
+    match svc.infer_feedback(req).await {
+        Ok(resp) => Json(serde_json::json!({ "success": true, "result": resp })).into_response(),
+        Err(e) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "success": false, "error": "feedback_rejected", "message": e.to_string() })),
+        ).into_response(),
+    }
+}
+
+/// Report the correct option of an earlier `/decide` (decision trust only).
+async fn post_decide_feedback(
+    AxumState(state): AxumState<SharedState>,
+    Json(req): Json<DecideFeedbackRequest>
+) -> impl IntoResponse {
+    let Some(svc) = &state.inference else {
+        return inference_disabled().into_response();
+    };
+    match svc.decide_feedback(req).await {
+        Ok(resp) => Json(serde_json::json!({ "success": true, "result": resp })).into_response(),
+        Err(e) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "success": false, "error": "feedback_rejected", "message": e.to_string() })),
         ).into_response(),
     }
 }

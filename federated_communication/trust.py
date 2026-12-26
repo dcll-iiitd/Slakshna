@@ -11,6 +11,10 @@ Evidence per peer, both in [-1, 1]:
            available, but says nothing about whether the update is any good);
   utility  how much applying the peer's update lowers the loss on a probe set
            (decision quality, see peer_eval.py in this package). May be unavailable.
+
+This is TRAINING trust only: evidence comes from the peer's own delta each round,
+and a node never scores itself. Inference trust is kept separately by the Rust node
+(src/inference/trust.rs) from answer feedback; the two never read or write each other.
 """
 from __future__ import annotations
 

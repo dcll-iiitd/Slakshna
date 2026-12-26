@@ -853,11 +853,6 @@ def main():
 
     delta_agg = aggregate_deltas(available_deltas, w_eff)
 
-    # What this node tells the federation about each peer: its weight relative to the
-    # other peers only. Self takes a share of w_eff (and its raw score only rises), so
-    # reporting w_eff would shrink every peer's reported trust as the federation grows.
-    w_report = trust.renormalise(w_eff, [j for j in w_eff if j != my_id])
-
     # Save aggregated LoRA as base for next epoch OR apply full-model updates
     adapter_info = {}
     if TRAINING_MODE == "finetuning":
@@ -987,13 +982,27 @@ def main():
     beta = template_config.get("federated", {}).get("trust_beta", 0.1)
     decision_weight = 1.0 if eval_mode == "heldout" else float(fed_cfg.get("decision_weight", 0.5))
     rel_scale = float(fed_cfg.get("utility_rel_scale", 0.01))
+    # Training trust = cosine agreement + validated loss change from the peer's own delta.
+    # Only peers' contributions are evidence: a node never scores itself (its cosine with
+    # itself is always 1.0, which used to inflate its own weight every round).
     signals = {}
+    peer_evidence = {}
     for j in available_deltas:
+        if j == my_id:
+            continue
         cos_j = peer_improvements.get(j, 0.0)  # alignment of update direction, in [-1, 1]
         util_j = None
         if eval_mode != "cosine" and j in heldout_changes and heldout_base is not None:
             util_j = trust.utility_from_loss_change(heldout_changes[j], heldout_base, rel_scale)
         signals[j] = trust.combine_signal(cos_j, util_j, decision_weight)
+        # NaN/inf would make the whole output line invalid JSON for the Rust node.
+        finite = lambda v: float(v) if v is not None and math.isfinite(float(v)) else None
+        peer_evidence[j] = {
+            "cosine": finite(cos_j) or 0.0,
+            "loss_change": finite(heldout_changes.get(j)),  # None when the probe did not run
+            "utility": finite(util_j),
+            "signal": finite(signals[j]) or 0.0,
+        }
         log_runtime(
             my_id,
             "peer_signal",
@@ -1005,6 +1014,11 @@ def main():
         )
     # Peers with evidence move; every score decays towards uniform trust.
     trust.update_alpha(state["alpha"], w_eff, signals, beta)
+
+    # Report the trust this round's evidence produced (not the pre-update weights, which
+    # lagged one round), relative to the other peers only.
+    w_after = trust.softmax_weights(state["alpha"], all_nodes)
+    w_report = trust.renormalise(w_after, [j for j in available_deltas if j != my_id])
 
     score = final_epoch_score
     state["score"] = score
@@ -1031,6 +1045,7 @@ def main():
         "validation_score": float(score),
         "model_hash": model_hash,
         "weights": w_report,
+        "peer_evidence": peer_evidence,  # per peer: cosine, validated loss change, signal
         "metadata": f"Loss: {score:.4f} | Mode: SparseLoCo | Delta: {DELTA_FORMAT}/v{DELTA_VERSION}",
         "compressed_delta": b64_delta,  # Sending the actual weights to Rust
         "round": state["round"],

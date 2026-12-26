@@ -8,7 +8,7 @@ use std::str::FromStr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Strategy {
-    /// Highest locally-computed trust; newest round breaks ties.
+    /// Highest inference trust (answer feedback); newest round breaks ties.
     Trust,
     /// This node's own personalised adapter.
     SelfOnly,
@@ -30,7 +30,8 @@ impl FromStr for Strategy {
 
 pub struct SelectionContext<'a> {
     pub own_node_id: &'a str,
-    /// This node's own view of every peer's trust (from `trust_rankings`).
+    /// This node's inference trust per node, from answer feedback (`inference::trust`).
+    /// Independent of training trust.
     pub local_trust: &'a HashMap<String, f64>,
     pub min_trust: f64,
     /// Adapters for any other base model are skipped. Empty disables the check.

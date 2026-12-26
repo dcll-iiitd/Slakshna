@@ -37,9 +37,26 @@ struct MLEngineOutput {
     total_epochs: Option<u64>,
     #[serde(default)]
     is_finished: bool,
+    /// Per-peer training-trust evidence from this round (cosine, validated loss change).
+    #[serde(default)]
+    peer_evidence: std::collections::HashMap<String, PeerEvidence>,
     /// Present only when federated inference is enabled and the export succeeded.
     #[serde(flatten)]
     adapter: Option<AdapterOutput>,
+}
+
+/// What `ml_engine.py` measured about one peer's delta this round.
+#[derive(Deserialize, Debug, Default, Clone)]
+#[allow(dead_code)]
+struct PeerEvidence {
+    #[serde(default)]
+    cosine: f64,
+    /// Probe loss before minus after applying the peer's delta (> 0: it helped).
+    /// `None` when the validation probe did not run this round.
+    #[serde(default)]
+    loss_change: Option<f64>,
+    #[serde(default)]
+    signal: f64,
 }
 
 #[tokio::main]
@@ -343,13 +360,20 @@ async fn main() -> Result<(), BoxError> {
                                 }
                             };
 
+                            // Validated loss change from this peer's delta (0.0 if the probe did not run).
+                            let loss_drop = ml_data
+                                .peer_evidence
+                                .get(&peer_id)
+                                .and_then(|e| e.loss_change)
+                                .filter(|v| v.is_finite())
+                                .unwrap_or(0.0);
                             let mut review = crate::history::UpdateRecord {
                                 node_id: node_id_loop.clone(),
                                 prev_hash: current_tail_hash.clone(),
                                 kind: crate::history::RecordKind::PeerReview {
                                     target_node: peer_id,
                                     update_hash: target_update_hash,
-                                    loss_drop: 0.0, // Simplified for now
+                                    loss_drop,
                                     trust_score: weight,
                                     round: current_round_num,
                                 },

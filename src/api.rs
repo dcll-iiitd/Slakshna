@@ -2,7 +2,7 @@ use crate::history::{ UpdateHistory, BoxError };
 use crate::config::Config;
 use crate::state::State;
 use crate::network::Network;
-use crate::inference::{ InferRequest, InferenceService, InvalidRequest };
+use crate::inference::{ FeedbackRequest, InferRequest, InferenceService, InvalidRequest };
 use axum::{
     extract::{ Path, State as AxumState, WebSocketUpgrade, ws::{ WebSocket, Message } },
     http::{ HeaderMap, StatusCode },
@@ -52,6 +52,7 @@ pub async fn start_api_server(
         .route("/peers", get(get_peers))
         .route("/adapters", get(get_adapters))
         .route("/infer", post(post_infer))
+        .route("/infer/feedback", post(post_infer_feedback))
         .route("/ws", get(ws_handler))
         .layer(CorsLayer::permissive())
         .with_state(app_state);
@@ -79,7 +80,8 @@ async fn index() -> impl IntoResponse {
             },
             "inference": {
                 "adapters": "GET /adapters",
-                "infer": "POST /infer {prompt, max_tokens?, temperature?, selection?}"
+                "infer": "POST /infer {prompt, max_tokens?, temperature?, selection?}",
+                "feedback": "POST /infer/feedback {request_id, score in [0, 1]}"
             },
             "network": {
                 "leaderboard": "GET /leaderboard",
@@ -273,6 +275,42 @@ async fn post_infer(
                 (StatusCode::BAD_REQUEST, "invalid_request")
             } else {
                 (StatusCode::BAD_GATEWAY, "inference_failed")
+            };
+            (
+                status,
+                Json(serde_json::json!({ "success": false, "error": kind, "message": e.to_string() })),
+            ).into_response()
+        }
+    }
+}
+
+/// Score an earlier answer (by its `request_id`). Updates inference trust for the node
+/// whose adapter answered; training trust is never touched.
+async fn post_infer_feedback(
+    AxumState(state): AxumState<SharedState>,
+    headers: HeaderMap,
+    Json(req): Json<FeedbackRequest>
+) -> impl IntoResponse {
+    let Some(svc) = &state.inference else {
+        return inference_disabled().into_response();
+    };
+    if !authorized(state.config.inference.api_token.as_deref(), &headers) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(serde_json::json!({
+                "success": false,
+                "error": "unauthorized",
+                "message": "send Authorization: Bearer <inference.api_token>"
+            })),
+        ).into_response();
+    }
+    match svc.feedback(req).await {
+        Ok(resp) => Json(serde_json::json!({ "success": true, "result": resp })).into_response(),
+        Err(e) => {
+            let (status, kind) = if e.downcast_ref::<InvalidRequest>().is_some() {
+                (StatusCode::BAD_REQUEST, "invalid_request")
+            } else {
+                (StatusCode::INTERNAL_SERVER_ERROR, "feedback_failed")
             };
             (
                 status,

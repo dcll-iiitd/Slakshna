@@ -25,13 +25,22 @@ pub struct Config {
 pub struct InferenceConfig {
     #[serde(default)]
     pub enabled: bool,
-    /// Adapter selection strategy: "trust" (highest local trust score),
+    /// Adapter selection strategy: "trust" (highest inference trust, i.e. best
+    /// answer feedback so far),
     /// "self" (this node's own personalised adapter) or "latest" (newest round).
     #[serde(default = "default_selection")]
     pub selection: String,
-    /// Adapters from nodes whose locally-computed trust is below this are ignored.
+    /// Adapters from nodes whose inference trust (answer feedback, in [-1, 1]) is
+    /// below this are ignored. Nodes with no feedback yet have 0.
     #[serde(default)]
     pub min_trust: f64,
+    /// How fast inference trust follows answer feedback (0..1): each feedback moves a
+    /// node's score this fraction of the way towards the new answer's signal.
+    #[serde(default = "default_trust_rate")]
+    pub trust_rate: f64,
+    /// How long after an answer `POST /infer/feedback` still accepts a score for it.
+    #[serde(default = "default_feedback_ttl")]
+    pub feedback_ttl_secs: u64,
     /// How many fetched adapters are kept on disk (own adapters are never evicted).
     #[serde(default = "default_cache_max_adapters")]
     pub cache_max_adapters: usize,
@@ -82,6 +91,8 @@ pub struct InferenceConfig {
 }
 
 fn default_fetch_timeout() -> u64 { 30 }
+fn default_trust_rate() -> f64 { 0.2 }
+fn default_feedback_ttl() -> u64 { 24 * 3600 }
 fn default_request_timeout() -> u64 { 300 }
 fn default_max_new_tokens_limit() -> u32 { 1024 }
 fn default_max_prompt_chars() -> usize { 32 * 1024 }
@@ -98,6 +109,8 @@ impl Default for InferenceConfig {
             enabled: false,
             selection: default_selection(),
             min_trust: 0.0,
+            trust_rate: default_trust_rate(),
+            feedback_ttl_secs: default_feedback_ttl(),
             cache_max_adapters: default_cache_max_adapters(),
             max_adapter_bytes: default_max_adapter_bytes(),
             base_model: String::new(),

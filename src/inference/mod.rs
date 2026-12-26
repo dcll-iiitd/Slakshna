@@ -6,6 +6,7 @@
 //! Python sidecar (Bhaskera `serve` branch + PEFT).
 
 pub mod selector;
+pub mod trust;
 
 use crate::config::Config;
 use crate::history::{BoxError, UpdateHistory};
@@ -14,6 +15,7 @@ use crate::network::Network;
 use crate::registry::{AdapterMeta, AdapterRegistry};
 use crate::state::State;
 use selector::{rank, SelectionContext, Strategy};
+use trust::{InferenceTrust, TrustChange};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -108,12 +110,44 @@ pub struct Timing {
 
 #[derive(Debug, Serialize)]
 pub struct InferResponse {
+    /// Pass back to `POST /infer/feedback` to score this answer. `None` when the base
+    /// model answered (no adapter, so no node to credit).
+    pub request_id: Option<String>,
     pub text: String,
     pub timing: Timing,
     /// `None` when the base model answered.
     pub adapter: Option<AdapterInfo>,
     pub note: Option<String>,
 }
+
+/// `POST /infer/feedback`: how good one answer was.
+#[derive(Debug, Deserialize)]
+pub struct FeedbackRequest {
+    pub request_id: String,
+    /// 1 = correct / fully helpful, 0 = wrong / harmful, 0.5 = neutral.
+    pub score: f64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FeedbackResponse {
+    pub node_id: String,
+    pub round: u64,
+    pub sha256: String,
+    pub answer_score: f64,
+    #[serde(flatten)]
+    pub change: TrustChange,
+}
+
+/// An answer still waiting for feedback: which adapter (and so which node) produced it.
+struct PendingAnswer {
+    node_id: String,
+    round: u64,
+    sha256: String,
+    at: std::time::Instant,
+}
+
+/// Upper bound on answers remembered for feedback; the oldest are dropped first.
+const MAX_PENDING: usize = 10_000;
 
 #[derive(Serialize)]
 struct SidecarRequest<'a> {
@@ -155,6 +189,10 @@ pub struct InferenceService {
     /// different adapters (and unrelated queries) are never stuck behind a slow download.
     fetch_locks: Mutex<HashMap<String, Arc<Mutex<()>>>>,
     sidecar: Mutex<Option<tokio::process::Child>>,
+    /// Answer-quality trust per node, from feedback only (independent of training trust).
+    trust: Mutex<InferenceTrust>,
+    /// request_id -> adapter that answered, until feedback arrives or it expires.
+    pending: Mutex<HashMap<String, PendingAnswer>>,
 }
 
 impl InferenceService {
@@ -166,6 +204,7 @@ impl InferenceService {
         network: Arc<RwLock<MeshNetwork>>,
     ) -> Self {
         let request_timeout = std::time::Duration::from_secs(config.inference.request_timeout_secs);
+        let trust = InferenceTrust::load(&config.node.data_dir, config.inference.trust_rate);
         InferenceService {
             config,
             own_node_id,
@@ -179,6 +218,8 @@ impl InferenceService {
                 .unwrap_or_default(),
             fetch_locks: Mutex::new(HashMap::new()),
             sidecar: Mutex::new(None),
+            trust: Mutex::new(trust),
+            pending: Mutex::new(HashMap::new()),
         }
     }
 
@@ -349,14 +390,18 @@ impl InferenceService {
             let reg = registry.read().await;
             (reg.latest_per_node().into_iter().cloned().collect(), registry.clone())
         };
-        let local_trust: HashMap<String, f64> = {
-            let history = self.history.read().await;
-            history.trust_rankings(usize::MAX).into_iter().collect()
-        };
+        // Inference trust only: how good each node's answers have been (feedback).
+        // Training trust is deliberately not used here.
+        let local_trust: HashMap<String, f64> = self.trust.lock().await.scores();
         let mut refs: Vec<&AdapterMeta> = candidates.iter().collect();
+        // An explicit from_node is a deliberate choice (testing, or collecting feedback on a
+        // peer), so it bypasses min_trust: otherwise one bad answer would make a peer
+        // unreachable and its trust could never recover.
+        let mut min_trust = inf.min_trust;
         if let Some(n) = req.from_node.as_deref() {
             if refs.iter().any(|m| m.node_id == n) {
                 refs.retain(|m| m.node_id == n);
+                min_trust = f64::NEG_INFINITY;
             } else {
                 warn!("from_node {} has no adapter in the registry; using normal selection", n);
             }
@@ -367,7 +412,7 @@ impl InferenceService {
             &SelectionContext {
                 own_node_id: &self.own_node_id,
                 local_trust: &local_trust,
-                min_trust: inf.min_trust,
+                min_trust,
                 base_model: &inf.base_model,
             },
         );
@@ -375,7 +420,7 @@ impl InferenceService {
         if strategy == Strategy::Trust && req.from_node.is_none() && ranked.len() > 1 {
             let t0 = local_trust.get(&ranked[0].node_id).copied().unwrap_or(0.0);
             if ranked.iter().all(|m| local_trust.get(&m.node_id).copied().unwrap_or(0.0) == t0) {
-                notes.push("no trust scores separate the adapters yet; chose by newest round, then own adapter".into());
+                notes.push("no answer feedback separates the adapters yet; chose by newest round, then own adapter".into());
             }
         }
 
@@ -451,7 +496,26 @@ impl InferenceService {
             ttft_ms: select_ms + fetch_ms + st.attach_ms + st.ttft_ms,
             total_ms: t_start.elapsed().as_secs_f64() * 1000.0,
         };
+        // Remember who answered, so feedback can be credited to that node.
+        let request_id = match &used {
+            Some((m, _, _)) => {
+                let id = uuid::Uuid::new_v4().to_string();
+                self.remember_answer(
+                    id.clone(),
+                    PendingAnswer {
+                        node_id: m.node_id.clone(),
+                        round: m.round,
+                        sha256: m.sha256.clone(),
+                        at: std::time::Instant::now(),
+                    },
+                )
+                .await;
+                Some(id)
+            }
+            None => None,
+        };
         Ok(InferResponse {
+            request_id,
             text: parsed.text,
             timing,
             adapter: used.map(|(m, _, hit)| AdapterInfo {
@@ -461,6 +525,61 @@ impl InferenceService {
                 cache_hit: hit,
             }),
             note: if notes.is_empty() { None } else { Some(notes.join("; ")) },
+        })
+    }
+
+    async fn remember_answer(&self, id: String, answer: PendingAnswer) {
+        let ttl = std::time::Duration::from_secs(self.config.inference.feedback_ttl_secs);
+        let mut pending = self.pending.lock().await;
+        if pending.len() >= MAX_PENDING {
+            pending.retain(|_, p| p.at.elapsed() <= ttl);
+        }
+        while pending.len() >= MAX_PENDING {
+            let oldest = pending.iter().min_by_key(|(_, p)| p.at).map(|(k, _)| k.clone());
+            match oldest {
+                Some(k) => {
+                    pending.remove(&k);
+                }
+                None => break,
+            }
+        }
+        pending.insert(id, answer);
+    }
+
+    /// `POST /infer/feedback`: credit one answer's score to the node whose adapter
+    /// produced it. Accepted once per answer, within `feedback_ttl_secs`.
+    pub async fn feedback(&self, req: FeedbackRequest) -> Result<FeedbackResponse, BoxError> {
+        if !req.score.is_finite() || !(0.0..=1.0).contains(&req.score) {
+            return Err(bad("score must be between 0 and 1"));
+        }
+        let ttl = std::time::Duration::from_secs(self.config.inference.feedback_ttl_secs);
+        let answer = self
+            .pending
+            .lock()
+            .await
+            .remove(&req.request_id)
+            .ok_or_else(|| bad("unknown request_id, or feedback was already given for it"))?;
+        if answer.at.elapsed() > ttl {
+            return Err(bad("feedback window for this answer has expired"));
+        }
+        let change = {
+            let mut trust = self.trust.lock().await;
+            let change = trust.record(&answer.node_id, req.score);
+            if let Err(e) = trust.save() {
+                warn!("⚠️ Could not save inference trust: {}", e);
+            }
+            change
+        };
+        info!(
+            "📝 Answer feedback {:.2} for {}: inference trust {:.3} -> {:.3}",
+            req.score, answer.node_id, change.trust_before, change.trust_after
+        );
+        Ok(FeedbackResponse {
+            node_id: answer.node_id,
+            round: answer.round,
+            sha256: answer.sha256,
+            answer_score: req.score,
+            change,
         })
     }
 
@@ -575,10 +694,11 @@ impl InferenceService {
     pub async fn list_adapters(&self) -> Vec<serde_json::Value> {
         let registry = self.network.read().await.registry();
         let reg = registry.read().await;
-        let trust: HashMap<String, f64> = {
+        let training_trust: HashMap<String, f64> = {
             let history = self.history.read().await;
             history.trust_rankings(usize::MAX).into_iter().collect()
         };
+        let inference = self.trust.lock().await;
         reg.latest_per_node()
             .into_iter()
             .map(|m| {
@@ -590,7 +710,11 @@ impl InferenceService {
                     "base_model": m.base_model,
                     "rank": m.rank,
                     "advertised_trust": m.trust_score,
-                    "local_trust": trust.get(&m.node_id).copied().unwrap_or(0.0),
+                    // Training trust: peer reviews (cosine + validated loss). Not used for selection.
+                    "training_trust": training_trust.get(&m.node_id).copied().unwrap_or(0.0),
+                    // Inference trust: answer feedback. This is what selection uses.
+                    "inference_trust": inference.get(&m.node_id).map(|t| t.score).unwrap_or(0.0),
+                    "inference_feedback": inference.get(&m.node_id).map(|t| t.n).unwrap_or(0),
                     "cached": self.adapters_dir().join(&m.sha256).join(WEIGHTS_FILE).is_file(),
                     "is_self": m.node_id == self.own_node_id,
                 })

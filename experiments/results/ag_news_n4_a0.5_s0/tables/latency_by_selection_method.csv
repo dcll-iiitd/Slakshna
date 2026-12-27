@@ -1,0 +1,5 @@
+method,queries,accuracy,ttft_ms_mean,ttft_ms_p95,adapters_chosen,method_name
+latest,800,0.835,100.98725279707723,156.28835491889987,"{""node3"": 800}",Newest round (latest)
+random,800,0.70875,103.91685901705938,157.2302680044182,"{""node1"": 219, ""node4"": 206, ""node2"": 199, ""node3"": 176}",Random node
+self,800,0.73,103.67399551915096,156.4969681689441,"{""node2"": 200, ""node3"": 200, ""node4"": 200, ""node1"": 200}",Own adapter (self)
+trust,800,0.835,100.73529822740147,156.2620204299285,"{""node3"": 800}",Highest trust (trust)

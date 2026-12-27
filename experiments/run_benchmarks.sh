@@ -4,6 +4,8 @@
 #
 #   experiments/run_benchmarks.sh ag_news_n4_a0.1_s0 [steps]
 #   steps (default all): offline api serving vllm fault fetch tables
+#   LEARN=<n> (default 100): graded questions per node that build inference trust before the methods are compared.
+#   Trust already in runs/<tag>/data-node*/inference_trust.json is kept and built upon.
 set -u
 TAG="${1:-ag_news_n4_a0.1_s0}"
 STEPS="${2:-offline api serving vllm fault fetch tables}"
@@ -27,7 +29,11 @@ wait_sidecars() {  # all 4 sidecars of the run report healthy
 if has offline; then
   say "offline quality evaluation"
   # fedavg50: 50% of each update is exchanged (a full update, 13.95 MB, exceeds the 10 MB gossip message cap)
-  EXTRA="${TAG}_fedavg50:fedavg,${TAG}_isolated:local_only,${TAG/_n4_/_n1_}_central:centralised"
+  # Baseline runs are optional: only the ones that exist are scored.
+  EXTRA=""
+  for b in "${TAG}_fedavg50:fedavg" "${TAG}_isolated:local_only" "${TAG/_n4_/_n1_}_central:centralised"; do
+    [ -f "experiments/runs/${b%%:*}/run.json" ] && EXTRA="${EXTRA:+$EXTRA,}$b"
+  done
   $PY experiments/eval_offline.py --tag "$TAG" --gpu 0 --merge --extra-runs "$EXTRA" > "$L/eval_offline.log" 2>&1 || say "offline eval failed"
 fi
 
@@ -38,7 +44,7 @@ if has api || has serving; then
   wait_sidecars || say "sidecars not ready"
   if has api; then
     say "API evaluation (selection strategies, cold vs warm)"
-    $PY experiments/eval_api.py --tag "$TAG" --n 200 > "$L/eval_api.log" 2>&1 || say "api eval failed"
+    $PY experiments/eval_api.py --tag "$TAG" --n 200 --learn "${LEARN:-100}" > "$L/eval_api.log" 2>&1 || say "api eval failed"
   fi
   if has serving; then
     say "serving benchmark: ours"

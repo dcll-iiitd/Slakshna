@@ -1,0 +1,59 @@
+federated:
+  mode: finetuning
+  optimizer: muon
+  trust_beta: 0.1
+  total_epochs: 5
+plugins:
+  optimizers: []
+model:
+  name: Qwen/Qwen2.5-1.5B-Instruct
+  dtype: bfloat16
+  trust_remote_code: true
+  use_liger_kernel: false
+data:
+  name: local
+  train_path: /mnt/disk1/slakshna/dcll/train-main/serve/experiments/data/ag_news_n4_a0.5_s0/node3/train.jsonl
+  tokenized_path: /mnt/disk1/slakshna/dcll/train-main/serve/experiments/data/ag_news_n4_a0.5_s0/node3/tokenized
+  seq_len: 512
+  pack_sequences: false
+  format: chatml
+  max_train_samples: 1000000
+lora:
+  enabled: true
+  rank: 16
+  alpha: 64
+  dropout: 0.03
+  target_modules:
+  - q_proj
+  - v_proj
+  r: 16
+training:
+  batch_size: 8
+  gradient_accumulation_steps: 2
+  learning_rate: 3e-4
+  warmup_steps: 0
+  max_steps: 20
+  save_strategy: steps
+  save_steps: 5
+  save_total_limit: 5
+  optimizer:
+    backend: default
+    kwargs:
+      optim_bits: 8
+  distributed:
+    strategy: fsdp
+    fsdp:
+      param_dtype: auto
+      reduce_dtype: auto
+      buffer_dtype: auto
+      shard_experts_individually: true
+      activation_checkpointing: true
+      transformer_layer_cls: []
+checkpoint:
+  save_directory: dummy
+  local_interval: 1
+  sync_interval: 1
+  retention: 1
+logging:
+  tracker: null
+  project: M0-dcll-slakshna

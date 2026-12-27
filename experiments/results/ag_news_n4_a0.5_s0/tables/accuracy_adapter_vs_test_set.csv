@@ -1,0 +1,55 @@
+adapter,adapter_name,test_set,n_questions,accuracy,macro_f1,unparseable_answer_rate
+base,Base model,global,500,0.708,0.6756305826316831,0.05
+base,Base model,local1,200,0.82,0.5004351055926988,0.025
+base,Base model,local2,200,0.425,0.48928399164433783,0.11
+base,Base model,local3,200,0.88,0.6917572351815079,0.0
+base,Base model,local4,200,0.51,0.6544203795164851,0.055
+base,Base model,val,400,0.68,0.6753649347963164,0.0525
+node1:aggregated:r5,"Node 1 (Business) [aggregated], round 5",global,500,0.69,0.6721056144143438,0.0
+node1:aggregated:r5,"Node 1 (Business) [aggregated], round 5",local1,200,0.365,0.42861097270663784,0.0
+node1:aggregated:r5,"Node 1 (Business) [aggregated], round 5",local2,200,0.86,0.6489133444075306,0.0
+node1:aggregated:r5,"Node 1 (Business) [aggregated], round 5",local3,200,0.735,0.6055898436229165,0.0
+node1:aggregated:r5,"Node 1 (Business) [aggregated], round 5",local4,200,0.705,0.6768126925548216,0.0
+node1:aggregated:r5,"Node 1 (Business) [aggregated], round 5",val,400,0.7125,0.6790548706792361,0.0
+node1:local:r5,"Node 1 (Business), round 5",global,500,0.518,0.4560630884954163,0.0
+node1:local:r5,"Node 1 (Business), round 5",local1,200,0.905,0.5612014453477868,0.0
+node1:local:r5,"Node 1 (Business), round 5",local2,200,0.22,0.31621323841003474,0.0
+node1:local:r5,"Node 1 (Business), round 5",local3,200,0.585,0.41460604533506495,0.0
+node1:local:r5,"Node 1 (Business), round 5",local4,200,0.445,0.456502439836992,0.0
+node1:local:r5,"Node 1 (Business), round 5",val,400,0.535,0.4742623639513452,0.0
+node2:aggregated:r5,"Node 2 (Sci/Tech, World) [aggregated], round 5",global,500,0.668,0.5945737167590952,0.0
+node2:aggregated:r5,"Node 2 (Sci/Tech, World) [aggregated], round 5",local1,200,0.135,0.316176033303598,0.0
+node2:aggregated:r5,"Node 2 (Sci/Tech, World) [aggregated], round 5",local2,200,0.94,0.6982269115159481,0.0
+node2:aggregated:r5,"Node 2 (Sci/Tech, World) [aggregated], round 5",local3,200,0.76,0.565949497603465,0.0
+node2:aggregated:r5,"Node 2 (Sci/Tech, World) [aggregated], round 5",local4,200,0.685,0.634649409712488,0.0
+node2:aggregated:r5,"Node 2 (Sci/Tech, World) [aggregated], round 5",val,400,0.7,0.6143150694798842,0.0
+node2:local:r5,"Node 2 (Sci/Tech, World), round 5",global,500,0.7,0.6184092311131905,0.0
+node2:local:r5,"Node 2 (Sci/Tech, World), round 5",local1,200,0.13,0.31855519480519484,0.0
+node2:local:r5,"Node 2 (Sci/Tech, World), round 5",local2,200,0.945,0.7022788158864108,0.0
+node2:local:r5,"Node 2 (Sci/Tech, World), round 5",local3,200,0.81,0.6022697411641046,0.0
+node2:local:r5,"Node 2 (Sci/Tech, World), round 5",local4,200,0.68,0.6030668733942584,0.0
+node2:local:r5,"Node 2 (Sci/Tech, World), round 5",val,400,0.7175,0.6282455696861116,0.0
+node3:aggregated:r5,"Node 3 (Sports, World) [aggregated], round 5",global,500,0.832,0.8344488531298062,0.0
+node3:aggregated:r5,"Node 3 (Sports, World) [aggregated], round 5",local1,200,0.855,0.6417330403735237,0.0
+node3:aggregated:r5,"Node 3 (Sports, World) [aggregated], round 5",local2,200,0.74,0.6178335520439333,0.0
+node3:aggregated:r5,"Node 3 (Sports, World) [aggregated], round 5",local3,200,0.885,0.8208125480659308,0.0
+node3:aggregated:r5,"Node 3 (Sports, World) [aggregated], round 5",local4,200,0.755,0.8016150426906189,0.0
+node3:aggregated:r5,"Node 3 (Sports, World) [aggregated], round 5",val,400,0.8225,0.8274276072501706,0.0
+node3:local:r5,"Node 3 (Sports, World), round 5",global,500,0.822,0.8218998673976635,0.002
+node3:local:r5,"Node 3 (Sports, World), round 5",local1,200,0.59,0.5033088235294118,0.005
+node3:local:r5,"Node 3 (Sports, World), round 5",local2,200,0.825,0.6507597141975037,0.005
+node3:local:r5,"Node 3 (Sports, World), round 5",local3,200,0.905,0.83231474407945,0.0
+node3:local:r5,"Node 3 (Sports, World), round 5",local4,200,0.7,0.7018743257820927,0.0
+node3:local:r5,"Node 3 (Sports, World), round 5",val,400,0.8025,0.7979949668530986,0.0
+node4:aggregated:r5,"Node 4 (Sci/Tech, Business) [aggregated], round 5",global,500,0.792,0.7898287614994637,0.0
+node4:aggregated:r5,"Node 4 (Sci/Tech, Business) [aggregated], round 5",local1,200,0.53,0.500203125,0.0
+node4:aggregated:r5,"Node 4 (Sci/Tech, Business) [aggregated], round 5",local2,200,0.915,0.672913555666169,0.0
+node4:aggregated:r5,"Node 4 (Sci/Tech, Business) [aggregated], round 5",local3,200,0.82,0.7147772289962443,0.0
+node4:aggregated:r5,"Node 4 (Sci/Tech, Business) [aggregated], round 5",local4,200,0.76,0.7732431496305419,0.0
+node4:aggregated:r5,"Node 4 (Sci/Tech, Business) [aggregated], round 5",val,400,0.7975,0.786846355163195,0.0
+node4:local:r5,"Node 4 (Sci/Tech, Business), round 5",global,500,0.866,0.8685926495849426,0.004
+node4:local:r5,"Node 4 (Sci/Tech, Business), round 5",local1,200,0.745,0.5901713164952167,0.0
+node4:local:r5,"Node 4 (Sci/Tech, Business), round 5",local2,200,0.875,0.6623772945765097,0.01
+node4:local:r5,"Node 4 (Sci/Tech, Business), round 5",local3,200,0.88,0.81020398980051,0.0
+node4:local:r5,"Node 4 (Sci/Tech, Business), round 5",local4,200,0.86,0.8711337681925917,0.005
+node4:local:r5,"Node 4 (Sci/Tech, Business), round 5",val,400,0.86,0.8592133889388668,0.0

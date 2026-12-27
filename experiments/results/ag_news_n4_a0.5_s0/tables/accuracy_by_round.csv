@@ -1,0 +1,42 @@
+adapter_name,adapter_node,kind,round,accuracy
+Base model,,base model,0,0.708
+Node 1 (Business),node1,aggregated,1,0.702
+Node 1 (Business),node1,aggregated,2,0.742
+Node 1 (Business),node1,aggregated,3,0.298
+Node 1 (Business),node1,aggregated,4,0.304
+Node 1 (Business),node1,aggregated,5,0.69
+Node 1 (Business),node1,local,1,0.53
+Node 1 (Business),node1,local,2,0.682
+Node 1 (Business),node1,local,3,0.416
+Node 1 (Business),node1,local,4,0.5
+Node 1 (Business),node1,local,5,0.518
+"Node 2 (Sci/Tech, World)",node2,aggregated,1,0.768
+"Node 2 (Sci/Tech, World)",node2,aggregated,2,0.698
+"Node 2 (Sci/Tech, World)",node2,aggregated,3,0.41
+"Node 2 (Sci/Tech, World)",node2,aggregated,4,0.396
+"Node 2 (Sci/Tech, World)",node2,aggregated,5,0.668
+"Node 2 (Sci/Tech, World)",node2,local,1,0.596
+"Node 2 (Sci/Tech, World)",node2,local,2,0.632
+"Node 2 (Sci/Tech, World)",node2,local,3,0.682
+"Node 2 (Sci/Tech, World)",node2,local,4,0.666
+"Node 2 (Sci/Tech, World)",node2,local,5,0.7
+"Node 3 (Sports, World)",node3,aggregated,1,0.72
+"Node 3 (Sports, World)",node3,aggregated,2,0.796
+"Node 3 (Sports, World)",node3,aggregated,3,0.496
+"Node 3 (Sports, World)",node3,aggregated,4,0.468
+"Node 3 (Sports, World)",node3,aggregated,5,0.832
+"Node 3 (Sports, World)",node3,local,1,0.844
+"Node 3 (Sports, World)",node3,local,2,0.844
+"Node 3 (Sports, World)",node3,local,3,0.86
+"Node 3 (Sports, World)",node3,local,4,0.824
+"Node 3 (Sports, World)",node3,local,5,0.822
+"Node 4 (Sci/Tech, Business)",node4,aggregated,1,0.716
+"Node 4 (Sci/Tech, Business)",node4,aggregated,2,0.812
+"Node 4 (Sci/Tech, Business)",node4,aggregated,3,0.376
+"Node 4 (Sci/Tech, Business)",node4,aggregated,4,0.398
+"Node 4 (Sci/Tech, Business)",node4,aggregated,5,0.792
+"Node 4 (Sci/Tech, Business)",node4,local,1,0.792
+"Node 4 (Sci/Tech, Business)",node4,local,2,0.796
+"Node 4 (Sci/Tech, Business)",node4,local,3,0.862
+"Node 4 (Sci/Tech, Business)",node4,local,4,0.85
+"Node 4 (Sci/Tech, Business)",node4,local,5,0.866

@@ -1,0 +1,57 @@
+query_node,query_node_name,test_set,evaluated_on,method,method_name,n_questions,accuracy,macro_f1
+node1,Node 1 (Business),global,all topics (balanced test),base,Base model (no adapter),500,0.708,0.6756305826316831
+node1,Node 1 (Business),global,all topics (balanced test),own_local,Own adapter only,500,0.518,0.4560630884954163
+node1,Node 1 (Business),global,all topics (balanced test),own_aggregated,Own aggregated adapter,500,0.69,0.6721056144143438
+node1,Node 1 (Business),global,all topics (balanced test),random_adapter,Random peer adapter,500,0.7265,
+node1,Node 1 (Business),global,all topics (balanced test),query_aware,Query-aware adapter choice,500,0.886,0.886477256753869
+node1,Node 1 (Business),global,all topics (balanced test),majority_vote,Majority vote of all adapters,500,0.86,0.8589465958742394
+node1,Node 1 (Business),global,all topics (balanced test),oracle,Best adapter per question (oracle),500,0.964,
+node2,"Node 2 (Sci/Tech, World)",global,all topics (balanced test),base,Base model (no adapter),500,0.708,0.6756305826316831
+node2,"Node 2 (Sci/Tech, World)",global,all topics (balanced test),own_local,Own adapter only,500,0.7,0.6184092311131905
+node2,"Node 2 (Sci/Tech, World)",global,all topics (balanced test),own_aggregated,Own aggregated adapter,500,0.668,0.5945737167590952
+node2,"Node 2 (Sci/Tech, World)",global,all topics (balanced test),random_adapter,Random peer adapter,500,0.7265,
+node2,"Node 2 (Sci/Tech, World)",global,all topics (balanced test),query_aware,Query-aware adapter choice,500,0.886,0.886477256753869
+node2,"Node 2 (Sci/Tech, World)",global,all topics (balanced test),majority_vote,Majority vote of all adapters,500,0.86,0.8589465958742394
+node2,"Node 2 (Sci/Tech, World)",global,all topics (balanced test),oracle,Best adapter per question (oracle),500,0.964,
+node3,"Node 3 (Sports, World)",global,all topics (balanced test),base,Base model (no adapter),500,0.708,0.6756305826316831
+node3,"Node 3 (Sports, World)",global,all topics (balanced test),own_local,Own adapter only,500,0.822,0.8218998673976635
+node3,"Node 3 (Sports, World)",global,all topics (balanced test),own_aggregated,Own aggregated adapter,500,0.832,0.8344488531298062
+node3,"Node 3 (Sports, World)",global,all topics (balanced test),random_adapter,Random peer adapter,500,0.7265,
+node3,"Node 3 (Sports, World)",global,all topics (balanced test),query_aware,Query-aware adapter choice,500,0.886,0.886477256753869
+node3,"Node 3 (Sports, World)",global,all topics (balanced test),majority_vote,Majority vote of all adapters,500,0.86,0.8589465958742394
+node3,"Node 3 (Sports, World)",global,all topics (balanced test),oracle,Best adapter per question (oracle),500,0.964,
+node4,"Node 4 (Sci/Tech, Business)",global,all topics (balanced test),base,Base model (no adapter),500,0.708,0.6756305826316831
+node4,"Node 4 (Sci/Tech, Business)",global,all topics (balanced test),own_local,Own adapter only,500,0.866,0.8685926495849426
+node4,"Node 4 (Sci/Tech, Business)",global,all topics (balanced test),own_aggregated,Own aggregated adapter,500,0.792,0.7898287614994637
+node4,"Node 4 (Sci/Tech, Business)",global,all topics (balanced test),random_adapter,Random peer adapter,500,0.7265,
+node4,"Node 4 (Sci/Tech, Business)",global,all topics (balanced test),query_aware,Query-aware adapter choice,500,0.886,0.886477256753869
+node4,"Node 4 (Sci/Tech, Business)",global,all topics (balanced test),majority_vote,Majority vote of all adapters,500,0.86,0.8589465958742394
+node4,"Node 4 (Sci/Tech, Business)",global,all topics (balanced test),oracle,Best adapter per question (oracle),500,0.964,
+node1,Node 1 (Business),local1,node's own mix (local test),base,Base model (no adapter),200,0.82,0.5004351055926988
+node1,Node 1 (Business),local1,node's own mix (local test),own_local,Own adapter only,200,0.905,0.5612014453477868
+node1,Node 1 (Business),local1,node's own mix (local test),own_aggregated,Own aggregated adapter,200,0.365,0.42861097270663784
+node1,Node 1 (Business),local1,node's own mix (local test),random_adapter,Random peer adapter,200,0.5925,
+node1,Node 1 (Business),local1,node's own mix (local test),query_aware,Query-aware adapter choice,200,0.825,0.6323613493424814
+node1,Node 1 (Business),local1,node's own mix (local test),majority_vote,Majority vote of all adapters,200,0.665,0.5898767188240873
+node1,Node 1 (Business),local1,node's own mix (local test),oracle,Best adapter per question (oracle),200,1.0,
+node2,"Node 2 (Sci/Tech, World)",local2,node's own mix (local test),base,Base model (no adapter),200,0.425,0.48928399164433783
+node2,"Node 2 (Sci/Tech, World)",local2,node's own mix (local test),own_local,Own adapter only,200,0.945,0.7022788158864108
+node2,"Node 2 (Sci/Tech, World)",local2,node's own mix (local test),own_aggregated,Own aggregated adapter,200,0.94,0.6982269115159481
+node2,"Node 2 (Sci/Tech, World)",local2,node's own mix (local test),random_adapter,Random peer adapter,200,0.71625,
+node2,"Node 2 (Sci/Tech, World)",local2,node's own mix (local test),query_aware,Query-aware adapter choice,200,0.875,0.672528530877071
+node2,"Node 2 (Sci/Tech, World)",local2,node's own mix (local test),majority_vote,Majority vote of all adapters,200,0.905,0.6949271887598812
+node2,"Node 2 (Sci/Tech, World)",local2,node's own mix (local test),oracle,Best adapter per question (oracle),200,0.975,
+node3,"Node 3 (Sports, World)",local3,node's own mix (local test),base,Base model (no adapter),200,0.88,0.6917572351815079
+node3,"Node 3 (Sports, World)",local3,node's own mix (local test),own_local,Own adapter only,200,0.905,0.83231474407945
+node3,"Node 3 (Sports, World)",local3,node's own mix (local test),own_aggregated,Own aggregated adapter,200,0.885,0.8208125480659308
+node3,"Node 3 (Sports, World)",local3,node's own mix (local test),random_adapter,Random peer adapter,200,0.795,
+node3,"Node 3 (Sports, World)",local3,node's own mix (local test),query_aware,Query-aware adapter choice,200,0.925,0.8685125878248003
+node3,"Node 3 (Sports, World)",local3,node's own mix (local test),majority_vote,Majority vote of all adapters,200,0.905,0.8329292747897399
+node3,"Node 3 (Sports, World)",local3,node's own mix (local test),oracle,Best adapter per question (oracle),200,0.985,
+node4,"Node 4 (Sci/Tech, Business)",local4,node's own mix (local test),base,Base model (no adapter),200,0.51,0.6544203795164851
+node4,"Node 4 (Sci/Tech, Business)",local4,node's own mix (local test),own_local,Own adapter only,200,0.86,0.8711337681925917
+node4,"Node 4 (Sci/Tech, Business)",local4,node's own mix (local test),own_aggregated,Own aggregated adapter,200,0.76,0.7732431496305419
+node4,"Node 4 (Sci/Tech, Business)",local4,node's own mix (local test),random_adapter,Random peer adapter,200,0.67125,
+node4,"Node 4 (Sci/Tech, Business)",local4,node's own mix (local test),query_aware,Query-aware adapter choice,200,0.845,0.844343209768904
+node4,"Node 4 (Sci/Tech, Business)",local4,node's own mix (local test),majority_vote,Majority vote of all adapters,200,0.795,0.7922204318401547
+node4,"Node 4 (Sci/Tech, Business)",local4,node's own mix (local test),oracle,Best adapter per question (oracle),200,0.995,

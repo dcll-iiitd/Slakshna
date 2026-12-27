@@ -1,0 +1,32 @@
+[federation]
+id = "slakshna-main-ag_news_n4_a0.5_s0"
+name = "SLAKSHNA ag_news_n4_a0.5_s0"
+[training]
+epoch_duration_secs = 240
+sync_deadline_secs = 225
+expected_peers = 4
+[compression]
+enabled = true
+sparsity = 0.1
+quantization = "symmetric_int8"
+allow_legacy_delta_format = false
+max_payload_bytes = 7340032
+max_tensor_elements = 10000000
+[node]
+id = "node-2"
+data_dir = "/mnt/disk1/slakshna/dcll/train-main/serve/experiments/runs/ag_news_n4_a0.5_s0/data-node2"
+gpu_id = 1
+num_gpus = 1
+[network]
+host = "127.0.0.1"
+p2p_port = 9001
+ws_port = 8601
+api_port = 8546
+peers = []
+[discovery]
+mdns = true
+dht = false
+dns = false
+relay = false
+[logging]
+level = "info"

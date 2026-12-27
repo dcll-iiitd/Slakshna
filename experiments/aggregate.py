@@ -307,6 +307,13 @@ def api_tables(d):
     res["method_name"] = res["method"].map({"self": "Own adapter (self)", "trust": "Highest trust (trust)",
                                             "latest": "Newest round (latest)", "random": "Random node"})
     res.to_csv(os.path.join(d, "tables", "latency_by_selection_method.csv"), index=False)
+    # Main inference result: how accurate each node's live answers were, per selection method.
+    st["invalid"] = pd.to_numeric(st["invalid"])
+    st.groupby(["query_node", "method"]).agg(
+        questions=("qid", "size"), correct=("correct", "sum"), accuracy=("correct", "mean"),
+        unparseable_answer_rate=("invalid", "mean"), ttft_ms_mean=("ttft_ms", "mean"), total_ms_mean=("total_ms", "mean"),
+        adapters_chosen=("adapter_node", lambda x: json.dumps(x.value_counts().to_dict())),
+    ).reset_index().to_csv(os.path.join(d, "tables", "inference_accuracy_by_node.csv"), index=False)
 
 
 def fault_table(d):

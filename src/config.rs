@@ -41,6 +41,9 @@ pub struct InferenceConfig {
     /// How long after an answer `POST /infer/feedback` still accepts a score for it.
     #[serde(default = "default_feedback_ttl")]
     pub feedback_ttl_secs: u64,
+    /// Append every question, answer and rating to `<data_dir>/inference_log.jsonl`.
+    #[serde(default = "default_true")]
+    pub log_queries: bool,
     /// How many fetched adapters are kept on disk (own adapters are never evicted).
     #[serde(default = "default_cache_max_adapters")]
     pub cache_max_adapters: usize,
@@ -111,6 +114,7 @@ impl Default for InferenceConfig {
             min_trust: 0.0,
             trust_rate: default_trust_rate(),
             feedback_ttl_secs: default_feedback_ttl(),
+            log_queries: true,
             cache_max_adapters: default_cache_max_adapters(),
             max_adapter_bytes: default_max_adapter_bytes(),
             base_model: String::new(),

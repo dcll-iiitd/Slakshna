@@ -43,6 +43,7 @@ selection = "trust"                      # trust | self | latest
 min_trust = 0.0                          # skip peers whose inference trust is below this (no feedback = 0)
 # trust_rate = 0.2                       # how fast inference trust follows feedback (0..1)
 # feedback_ttl_secs = 86400              # how long an answer accepts feedback
+# log_queries = true                     # save every question, answer and rating to <data_dir>/inference_log.jsonl
 sidecar_port = 8765
 sidecar_python = "Bhaskera-serve/.venv/bin/python"
 serve_bhaskera_path = "Bhaskera-serve"

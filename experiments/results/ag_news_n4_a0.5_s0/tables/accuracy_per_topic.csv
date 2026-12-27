@@ -1,0 +1,37 @@
+adapter,adapter_name,topic,accuracy
+base,Base model,Business,0.9609375
+base,Base model,Sci/Tech,0.12903225806451613
+base,Base model,Sports,0.959349593495935
+base,Base model,World,0.776
+node1:aggregated:r5,"Node 1 (Business) [aggregated], round 5",Business,0.21875
+node1:aggregated:r5,"Node 1 (Business) [aggregated], round 5",Sci/Tech,0.9838709677419355
+node1:aggregated:r5,"Node 1 (Business) [aggregated], round 5",Sports,0.926829268292683
+node1:aggregated:r5,"Node 1 (Business) [aggregated], round 5",World,0.648
+node1:local:r5,"Node 1 (Business), round 5",Business,0.9921875
+node1:local:r5,"Node 1 (Business), round 5",Sci/Tech,0.20161290322580644
+node1:local:r5,"Node 1 (Business), round 5",Sports,0.8211382113821138
+node1:local:r5,"Node 1 (Business), round 5",World,0.048
+node2:aggregated:r5,"Node 2 (Sci/Tech, World) [aggregated], round 5",Business,0.0078125
+node2:aggregated:r5,"Node 2 (Sci/Tech, World) [aggregated], round 5",Sci/Tech,0.9596774193548387
+node2:aggregated:r5,"Node 2 (Sci/Tech, World) [aggregated], round 5",Sports,0.8536585365853658
+node2:aggregated:r5,"Node 2 (Sci/Tech, World) [aggregated], round 5",World,0.872
+node2:local:r5,"Node 2 (Sci/Tech, World), round 5",Business,0.0078125
+node2:local:r5,"Node 2 (Sci/Tech, World), round 5",Sci/Tech,0.9435483870967742
+node2:local:r5,"Node 2 (Sci/Tech, World), round 5",Sports,0.959349593495935
+node2:local:r5,"Node 2 (Sci/Tech, World), round 5",World,0.912
+node3:aggregated:r5,"Node 3 (Sports, World) [aggregated], round 5",Business,0.890625
+node3:aggregated:r5,"Node 3 (Sports, World) [aggregated], round 5",Sci/Tech,0.782258064516129
+node3:aggregated:r5,"Node 3 (Sports, World) [aggregated], round 5",Sports,0.926829268292683
+node3:aggregated:r5,"Node 3 (Sports, World) [aggregated], round 5",World,0.728
+node3:local:r5,"Node 3 (Sports, World), round 5",Business,0.6171875
+node3:local:r5,"Node 3 (Sports, World), round 5",Sci/Tech,0.782258064516129
+node3:local:r5,"Node 3 (Sports, World), round 5",Sports,0.975609756097561
+node3:local:r5,"Node 3 (Sports, World), round 5",World,0.92
+node4:aggregated:r5,"Node 4 (Sci/Tech, Business) [aggregated], round 5",Business,0.46875
+node4:aggregated:r5,"Node 4 (Sci/Tech, Business) [aggregated], round 5",Sci/Tech,0.9596774193548387
+node4:aggregated:r5,"Node 4 (Sci/Tech, Business) [aggregated], round 5",Sports,0.9349593495934959
+node4:aggregated:r5,"Node 4 (Sci/Tech, Business) [aggregated], round 5",World,0.816
+node4:local:r5,"Node 4 (Sci/Tech, Business), round 5",Business,0.765625
+node4:local:r5,"Node 4 (Sci/Tech, Business), round 5",Sci/Tech,0.9435483870967742
+node4:local:r5,"Node 4 (Sci/Tech, Business), round 5",Sports,0.959349593495935
+node4:local:r5,"Node 4 (Sci/Tech, Business), round 5",World,0.8

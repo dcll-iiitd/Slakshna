@@ -18,7 +18,7 @@ max_tensor_elements = 10000000
 [node]
 id = "node-4"
 data_dir = "./data-node4"
-gpu_id = 3
+gpu_id = 0
 
 [network]
 host = "0.0.0.0"

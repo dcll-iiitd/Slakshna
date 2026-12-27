@@ -80,7 +80,7 @@ For strict campus or corporate networks, SLAKSHNA supports static public tunnels
 
 **🛡️ Trust-weighted aggregation**
 
-Each incoming update is scored by cosine similarity against the local gradient direction and by its effect on validation loss. A peer's trust score (`alpha`, normalized to `w_i`) sets how much of its update is used. Poisoned peers fall towards `0.0`.
+Before it is used, each incoming update is scored by its cosine similarity to the node's own update **plus** how much it lowers the loss on held-out rows the node never trains on. The peer's trust score (`alpha`, normalized to `w_i`) moves with that signal and sets how much of its update is used, so harmful peers lose weight round by round. Settings: `federated.trust_beta`, `loss_weight` and `heldout_rows` in `node_template.yaml`. (Re-ranker training uses cosine similarity only.)
 
 </td>
 <td valign="top">
@@ -524,7 +524,7 @@ Simulate a malicious node by setting the `MALICIOUS_NODES` environment variable:
 MALICIOUS_NODES="node-2" ./target/release/iiitd --config node2.toml
 ```
 
-In malicious mode `node-2` trains with a destructive learning rate (`learning_rate = 1.0`). When `node-1` receives its delta, `ml_engine.py` measures negative cosine alignment, slashes `node-2`'s trust score and down-weights its contribution in aggregation. Watch it happen live at `/leaderboard`.
+In malicious mode `node-2` trains with a destructive learning rate (`learning_rate = 1.0`). A delta that is too large or contains NaN/Inf is rejected outright and costs `node-2` the maximum trust penalty; any other delta is scored by cosine similarity and held-out loss, and its weight falls if it is harmful. Every node logs the evidence per peer and round (`⚖️ …: cosine …, held-out loss drop …, weight …`), and `/leaderboard` shows the resulting trust.
 
 ## 📈 Results
 

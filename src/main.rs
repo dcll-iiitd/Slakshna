@@ -33,6 +33,22 @@ struct MLEngineOutput {
     total_epochs: Option<u64>,
     #[serde(default)]
     is_finished: bool,
+    /// What each peer's trust update was based on. Absent for re-rankers.
+    #[serde(default)]
+    peer_evidence: std::collections::HashMap<String, PeerEvidence>,
+    /// Why the held-out loss could not be measured this round, if it could not.
+    #[serde(default)]
+    heldout_error: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct PeerEvidence {
+    /// None if the delta failed validation and was not used.
+    cosine: Option<f64>,
+    /// Held-out loss before minus after applying the peer's delta (> 0: it helps).
+    loss_drop: Option<f64>,
+    improvement: Option<f64>,
+    signal: f64,
 }
 
 #[tokio::main]
@@ -272,6 +288,18 @@ async fn main() -> Result<(), BoxError> {
 
                         let history = hist_loop.read().await;
 
+                        if let Some(e) = &ml_data.heldout_error {
+                            tracing::warn!("⚠️ Held-out loss unavailable, trust used cosine only: {}", e);
+                        }
+                        let show = |v: Option<f64>| v.map_or("n/a".to_string(), |x| format!("{x:+.4}"));
+                        for (peer_id, e) in &ml_data.peer_evidence {
+                            tracing::info!(
+                                "⚖️ {}: cosine {}, held-out loss drop {}, improvement {}, signal {:+.4}, weight {:.4}",
+                                peer_id, show(e.cosine), show(e.loss_drop), show(e.improvement), e.signal,
+                                ml_data.weights.get(peer_id).copied().unwrap_or(0.0)
+                            );
+                        }
+
                         // Record one peer review per evaluated peer
                         for (peer_id, weight) in ml_data.weights {
                             let mut reviewed_update_hash = None;
@@ -298,13 +326,14 @@ async fn main() -> Result<(), BoxError> {
                                 }
                             };
 
+                            let loss_drop = ml_data.peer_evidence.get(&peer_id).and_then(|e| e.loss_drop).unwrap_or(0.0);
                             let mut review = crate::history::UpdateRecord {
                                 node_id: node_id_loop.clone(),
                                 prev_hash: current_tail_hash.clone(),
                                 kind: crate::history::RecordKind::PeerReview {
                                     target_node: peer_id,
                                     update_hash: target_update_hash,
-                                    loss_drop: 0.0, // Simplified for now
+                                    loss_drop,
                                     trust_score: weight,
                                 },
                                 signature: format!("review_sig_{}", epoch_start),

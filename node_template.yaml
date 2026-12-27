@@ -4,13 +4,16 @@ federated:
   # Set optimizer to "muon" for 8-bit Muon with LoRA
   optimizer: "muon"
   trust_beta: 0.1
-  total_epochs: 8  # Total federated rounds/epochs to run (e.g., 10, 20; 0 or omitted = infinite)
+  # Trust signal per peer = cosine + loss_weight * held-out loss improvement
+  loss_weight: 1.0
+  heldout_rows: 32  # rows kept out of training to measure it (0 = cosine only); data.val_tokenized_path is used instead if set
+  total_epochs: 5  # Total federated rounds/epochs to run (e.g., 10, 20; 0 or omitted = infinite)
 
 plugins:
   optimizers: []
 
 model:
-  name: "allenai/OLMo-2-1124-7B"
+  name: "Qwen/Qwen2.5-1.5B-Instruct"
   dtype: "bfloat16"
   trust_remote_code: true
   use_liger_kernel: false
@@ -18,7 +21,7 @@ model:
 data:
   name: "local"
   train_path: "/mnt/disk1/slakshna/training/Bhaskera/dataset/South_Asia.jsonl"
-  tokenized_path: "/mnt/disk1/slakshna/training/Bhaskera/cache/local_train_079a0daaff30bc4e"
+  tokenized_path: "dummy"  # "dummy" = each node tokenizes into data/data_<node id>/ on its first round
   seq_len: 2048
   pack_sequences: true
   format: "chatml"
@@ -34,7 +37,7 @@ lora:
   target_modules: ["q_proj", "v_proj"]
 
 training:
-  batch_size: 8
+  batch_size: 2
   gradient_accumulation_steps: 4
   learning_rate: 3e-4
   warmup_steps: 0

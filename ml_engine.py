@@ -18,7 +18,9 @@ os.environ["XDG_CACHE_HOME"] = os.path.join(BASE_DIR, "cache")
 if len(sys.argv) > 1 and sys.argv[1] != "--help":
     my_id_arg = sys.argv[1]
     short_id = my_id_arg[-6:] if len(my_id_arg) > 6 else my_id_arg
-    node_tmp = f"/tmp/sl_t_{short_id}"
+    # SLAKSHNA_TMP_BASE moves Ray's temp files off a full /tmp. Keep it short: Ray's socket paths cap at 107 bytes.
+    tmp_base = os.environ.get("SLAKSHNA_TMP_BASE")
+    node_tmp = os.path.join(tmp_base, short_id) if tmp_base else f"/tmp/sl_t_{short_id}"
     os.makedirs(node_tmp, exist_ok=True)
     os.environ["RAY_TMPDIR"] = node_tmp
     os.environ["TMPDIR"] = node_tmp
@@ -74,6 +76,7 @@ from federated_communication import (
     validate_peer_delta,
     aggregate_deltas
 )
+from federated_communication import training_trust
 
 
 def get_device(my_id):
@@ -383,14 +386,16 @@ def main():
 
     for j in all_nodes:
         if j not in state["alpha"]:
-            state["alpha"][j] = float(np.random.normal(0, 1))
+            # Everyone starts equal: a random start outweighs many rounds of evidence.
+            state["alpha"][j] = float(np.random.normal(0, 1)) if TASK == "reranker" else 0.0
             state["grad_alpha"][j] = 0.0
 
     alphas = torch.tensor([state["alpha"][j] for j in all_nodes], dtype=torch.float32)
     w_tensor = torch.softmax(alphas, dim=0)
     w_i = {all_nodes[idx]: float(w_tensor[idx]) for idx in range(len(all_nodes))}
 
-    log_trust_scores(my_id, w_i)
+    if TASK == "reranker":
+        log_trust_scores(my_id, w_i)
 
     # 1. Bhaskera config preparation
     config_path, tokenized_path, ckpt_dir = prepare_bhaskera_config(my_id, is_malicious, TRAINING_MODE)
@@ -430,6 +435,26 @@ def main():
                 cfg["data"]["tokenized_path"] = actual_tokenized_dir
                 with open(config_path, "w") as f:
                     yaml.dump(cfg, f)
+
+        # Training trust needs rows no training step has seen: use the configured validation
+        # set, or take a few rows out of this node's training data.
+        fed_cfg = template_config.get("federated", {})
+        heldout_rows = int(fed_cfg.get("heldout_rows", 32))
+        heldout_path, heldout_error = None, None
+        if TASK != "reranker" and heldout_rows > 0:
+            try:
+                with open(config_path, "r") as f:
+                    cfg = yaml.safe_load(f)
+                heldout_path = cfg["data"].get("val_tokenized_path")
+                if not heldout_path:
+                    cfg["data"]["tokenized_path"], heldout_path = training_trust.split_heldout(
+                        cfg["data"]["tokenized_path"],
+                        os.path.join(DATA_DIR, f"data_{my_id}", "heldout_split"), heldout_rows)
+                    with open(config_path, "w") as f:
+                        yaml.dump(cfg, f)
+            except Exception as e:
+                heldout_path, heldout_error = None, f"{type(e).__name__}: {e}"
+        bhaskera_config_path = config_path
 
         # Initialize a long-lived private Ray cluster strictly for Training
         import ray
@@ -829,6 +854,7 @@ def main():
     # We aggregate our own *sparsified* delta rather than our dense delta. The dropped weights 
     # (dense - sparse) have already been saved to the error feedback buffer for the next epoch.
     available_deltas = {my_id: decode_delta_envelope(b64_delta, device, allow_legacy=True)}
+    rejected = []  # peers whose delta failed validation
     for j in neighbors:
         n_delta_path = os.path.join(NETWORK_DELTAS_DIR, f"{j}_delta.b64")
         if os.path.exists(n_delta_path):
@@ -839,6 +865,7 @@ def main():
 
                 if not validate_peer_delta(peer_delta, max_allowed_norm=10.0):
                     print(f"[{my_id}] 🔒 SECURITY ALERT: Peer delta from {j} failed norm/sanity validation!", file=sys.stderr)
+                    rejected.append(j)
                     continue
 
                 available_deltas[j] = peer_delta
@@ -856,7 +883,45 @@ def main():
                     file=sys.stderr,
                 )
 
-    # [Network Aggregation & Peer Evaluation]
+    # [Peer Evaluation] Judge every delta before it is used (see training_trust.py).
+    # Re-rankers keep their own cosine-only update after aggregation, below.
+    peer_evidence = {}
+    if TASK != "reranker":
+        base_loss, delta_losses = None, {}
+        if heldout_path and len(available_deltas) > 1:
+            try:
+                base_loss, delta_losses = training_trust.evaluate_deltas(
+                    bhaskera_config_path, heldout_path, old_sd, available_deltas, device, heldout_rows,
+                    lora=TRAINING_MODE == "finetuning")
+            except Exception as e:
+                heldout_error = f"{type(e).__name__}: {e}"
+        if heldout_error:
+            print(f"[{my_id}] Held-out loss unavailable, trust uses cosine only: {heldout_error}", file=sys.stderr)
+
+        loss_weight = float(fed_cfg.get("loss_weight", 1.0))
+        w_i = training_trust.softmax_weights(state["alpha"], [*available_deltas, *rejected])
+        signals = {j: -(1.0 + loss_weight) for j in rejected}
+        for j in rejected:
+            peer_evidence[j] = {"cosine": None, "loss_drop": None, "improvement": None, "signal": signals[j]}
+        for j in available_deltas:
+            if j == my_id:
+                continue  # agreeing with yourself is not evidence
+            cos_j = training_trust.cosine(delta_i, available_deltas[j])
+            signals[j] = cos_j
+            peer_evidence[j] = {"cosine": cos_j, "loss_drop": None, "improvement": None}
+            if base_loss is not None:
+                gain = training_trust.improvement(base_loss, delta_losses[j], delta_losses[my_id])
+                signals[j] += loss_weight * gain
+                drop = base_loss - delta_losses[j]
+                peer_evidence[j].update(loss_drop=drop if math.isfinite(drop) else None, improvement=gain)
+            peer_evidence[j]["signal"] = signals[j]
+            log_runtime(my_id, "peer_signal", peer_id=j, **{k: str(v) for k, v in peer_evidence[j].items()})
+        training_trust.update_scores(state["alpha"], w_i, signals, float(fed_cfg.get("trust_beta", 0.1)))
+        w_i = training_trust.softmax_weights(state["alpha"], available_deltas)
+        w_i.update({j: 0.0 for j in rejected})  # reported, but not aggregated
+        log_trust_scores(my_id, w_i)
+
+    # [Network Aggregation]
     # Multiply each received peer's delta by its local trust score (reputation), 
     # then sum them together to form the global model update.
     delta_agg = aggregate_deltas(available_deltas, w_i)
@@ -915,41 +980,41 @@ def main():
         import gc
         gc.collect()
 
-    # Evaluate improvement (Cosine Similarity Peer Evaluation)
     try:
         final_epoch_score = loss if loss is not None else 999.0
     except NameError:
         final_epoch_score = 999.0
 
-    # Compute Cosine Similarity for peer improvements
-    flat_delta_i = flatten_tensors(delta_i).float()
-    peer_improvements = {}
+    # Re-ranker trust update: cosine similarity only
+    if TASK == "reranker":
+        flat_delta_i = flatten_tensors(delta_i).float()
+        peer_improvements = {}
 
-    if flat_delta_i.numel() > 0:
-        for j, d_j in available_deltas.items():
-            if j == my_id:
-                peer_improvements[j] = 1.0
-                continue
-            flat_d_j = flatten_tensors(d_j).float()
-            if flat_d_j.shape == flat_delta_i.shape:
-                sim = torch.nn.functional.cosine_similarity(
-                    flat_delta_i, flat_d_j, dim=0
-                ).item()
-                peer_improvements[j] = sim
-            else:
+        if flat_delta_i.numel() > 0:
+            for j, d_j in available_deltas.items():
+                if j == my_id:
+                    peer_improvements[j] = 1.0
+                    continue
+                flat_d_j = flatten_tensors(d_j).float()
+                if flat_d_j.shape == flat_delta_i.shape:
+                    sim = torch.nn.functional.cosine_similarity(
+                        flat_delta_i, flat_d_j, dim=0
+                    ).item()
+                    peer_improvements[j] = sim
+                else:
+                    peer_improvements[j] = 0.0
+        else:
+            for j in available_deltas:
                 peer_improvements[j] = 0.0
-    else:
-        for j in available_deltas:
-            peer_improvements[j] = 0.0
 
-    # Trust update
-    beta = template_config.get("federated", {}).get("trust_beta", 0.1)
-    for j in all_nodes:
-        Delta_L_j = peer_improvements.get(j, 0.0)
-        # Cosine similarity gives [-1, 1], directly correlates to gradient alignment
-        step = beta * Delta_L_j * w_i[j] * (1.0 - w_i[j])
-        state["alpha"][j] += step
-        state["alpha"][j] *= 0.98
+        # Trust update
+        beta = template_config.get("federated", {}).get("trust_beta", 0.1)
+        for j in all_nodes:
+            Delta_L_j = peer_improvements.get(j, 0.0)
+            # Cosine similarity gives [-1, 1], directly correlates to gradient alignment
+            step = beta * Delta_L_j * w_i[j] * (1.0 - w_i[j])
+            state["alpha"][j] += step
+            state["alpha"][j] *= 0.98
 
     score = final_epoch_score
     state["score"] = score
@@ -991,6 +1056,9 @@ def main():
         "total_epochs": total_epochs,
         "is_finished": is_finished
     }
+    if TASK != "reranker":
+        output["peer_evidence"] = peer_evidence  # per peer: cosine, held-out loss drop, signal
+        output["heldout_error"] = heldout_error  # why the loss part is missing, if it is
     print(json.dumps(output))
 
 

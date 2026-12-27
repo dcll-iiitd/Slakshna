@@ -1,0 +1,322 @@
+[
+ {
+  "node": "node1",
+  "node_id": "slakshna1unq70ypm9ukepkldph5pytwr3vmtw2jfzu93gx",
+  "kind": "aggregated",
+  "round": 1,
+  "sha256": "d657570ccd8ce887f0572a5e7a20184f1b9a437f9272275b4544ca46794ce3d4",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node1/adapters/d657570ccd8ce887f0572a5e7a20184f1b9a437f9272275b4544ca46794ce3d4"
+ },
+ {
+  "node": "node1",
+  "node_id": "slakshna1unq70ypm9ukepkldph5pytwr3vmtw2jfzu93gx",
+  "kind": "local",
+  "round": 1,
+  "sha256": "a0906ad0648191db0d4b5b6c395f56bf331540943aa3f4934a80fffbacaa277e",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node1/adapters/a0906ad0648191db0d4b5b6c395f56bf331540943aa3f4934a80fffbacaa277e"
+ },
+ {
+  "node": "node1",
+  "node_id": "slakshna1unq70ypm9ukepkldph5pytwr3vmtw2jfzu93gx",
+  "kind": "aggregated",
+  "round": 2,
+  "sha256": "14364d6328fa95b0afd3f8d8baac0f3baa9f48927084b82c2bc15f7667c75a07",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node1/adapters/14364d6328fa95b0afd3f8d8baac0f3baa9f48927084b82c2bc15f7667c75a07"
+ },
+ {
+  "node": "node1",
+  "node_id": "slakshna1unq70ypm9ukepkldph5pytwr3vmtw2jfzu93gx",
+  "kind": "local",
+  "round": 2,
+  "sha256": "5d1078c35ccd6cfaa2e1c42a0b3b9e15bf4fea1f1d02f49010e938cde47e3437",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node1/adapters/5d1078c35ccd6cfaa2e1c42a0b3b9e15bf4fea1f1d02f49010e938cde47e3437"
+ },
+ {
+  "node": "node1",
+  "node_id": "slakshna1unq70ypm9ukepkldph5pytwr3vmtw2jfzu93gx",
+  "kind": "aggregated",
+  "round": 3,
+  "sha256": "d893d01e4b9d82c6107f5612e8c936f9bfc71797a24d41c5d192c8ea6b7828c7",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node1/adapters/d893d01e4b9d82c6107f5612e8c936f9bfc71797a24d41c5d192c8ea6b7828c7"
+ },
+ {
+  "node": "node1",
+  "node_id": "slakshna1unq70ypm9ukepkldph5pytwr3vmtw2jfzu93gx",
+  "kind": "local",
+  "round": 3,
+  "sha256": "c9c9805013d576bd7c37b444dbc9736ef06ff14d7ca915c77f2a4216748381bd",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node1/adapters/c9c9805013d576bd7c37b444dbc9736ef06ff14d7ca915c77f2a4216748381bd"
+ },
+ {
+  "node": "node1",
+  "node_id": "slakshna1unq70ypm9ukepkldph5pytwr3vmtw2jfzu93gx",
+  "kind": "aggregated",
+  "round": 4,
+  "sha256": "6e85ad53efc31567b2115557e8f593f83ad312c60067f9dc32bd2f42b11a16f4",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node1/adapters/6e85ad53efc31567b2115557e8f593f83ad312c60067f9dc32bd2f42b11a16f4"
+ },
+ {
+  "node": "node1",
+  "node_id": "slakshna1unq70ypm9ukepkldph5pytwr3vmtw2jfzu93gx",
+  "kind": "local",
+  "round": 4,
+  "sha256": "951a80988431efa3b00baab09287df6772663e42a4d5f1a48bc73d340b4f395f",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node1/adapters/951a80988431efa3b00baab09287df6772663e42a4d5f1a48bc73d340b4f395f"
+ },
+ {
+  "node": "node1",
+  "node_id": "slakshna1unq70ypm9ukepkldph5pytwr3vmtw2jfzu93gx",
+  "kind": "aggregated",
+  "round": 5,
+  "sha256": "ab670e4a344922fb3aff58468030c66501e6658b2b0411eb0c15bbc8c205fcd1",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node1/adapters/ab670e4a344922fb3aff58468030c66501e6658b2b0411eb0c15bbc8c205fcd1"
+ },
+ {
+  "node": "node1",
+  "node_id": "slakshna1unq70ypm9ukepkldph5pytwr3vmtw2jfzu93gx",
+  "kind": "local",
+  "round": 5,
+  "sha256": "eee2e1392047edb6351bc2c5f5f6e4700a25c0a379edc385a939e202dd22ba45",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node1/adapters/eee2e1392047edb6351bc2c5f5f6e4700a25c0a379edc385a939e202dd22ba45"
+ },
+ {
+  "node": "node2",
+  "node_id": "slakshna10fswzjtj6j602khvfkre5nerkyzdl8u2ly7lpv",
+  "kind": "aggregated",
+  "round": 1,
+  "sha256": "4fe7d08612d5d764613f00c1ce39817ac0607509df5f121deced95d44273aeb5",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node2/adapters/4fe7d08612d5d764613f00c1ce39817ac0607509df5f121deced95d44273aeb5"
+ },
+ {
+  "node": "node2",
+  "node_id": "slakshna10fswzjtj6j602khvfkre5nerkyzdl8u2ly7lpv",
+  "kind": "local",
+  "round": 1,
+  "sha256": "c529d88990a10e62c42e01f3ac1efc4450b4b21367ee67076169012996e10d7b",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node2/adapters/c529d88990a10e62c42e01f3ac1efc4450b4b21367ee67076169012996e10d7b"
+ },
+ {
+  "node": "node2",
+  "node_id": "slakshna10fswzjtj6j602khvfkre5nerkyzdl8u2ly7lpv",
+  "kind": "aggregated",
+  "round": 2,
+  "sha256": "63b5655c264e5607e7bb2ebd9753b2d6fcdd789b84177b45ac4b8bb381c3fe5b",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node2/adapters/63b5655c264e5607e7bb2ebd9753b2d6fcdd789b84177b45ac4b8bb381c3fe5b"
+ },
+ {
+  "node": "node2",
+  "node_id": "slakshna10fswzjtj6j602khvfkre5nerkyzdl8u2ly7lpv",
+  "kind": "local",
+  "round": 2,
+  "sha256": "7c97c6a671e2bc13b9ae06b1c5d78411020fbdb92a1a5f7e55682953ff09236b",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node2/adapters/7c97c6a671e2bc13b9ae06b1c5d78411020fbdb92a1a5f7e55682953ff09236b"
+ },
+ {
+  "node": "node2",
+  "node_id": "slakshna10fswzjtj6j602khvfkre5nerkyzdl8u2ly7lpv",
+  "kind": "aggregated",
+  "round": 3,
+  "sha256": "d945dda8c63732fe6db825b5e082aa4b4ee7cec3cdff1d8fc91edb6b34a4705f",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node2/adapters/d945dda8c63732fe6db825b5e082aa4b4ee7cec3cdff1d8fc91edb6b34a4705f"
+ },
+ {
+  "node": "node2",
+  "node_id": "slakshna10fswzjtj6j602khvfkre5nerkyzdl8u2ly7lpv",
+  "kind": "local",
+  "round": 3,
+  "sha256": "0ca73f54741089deca00c811d364a44f1208c0480e45bf6c4f74ac60e49685e6",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node2/adapters/0ca73f54741089deca00c811d364a44f1208c0480e45bf6c4f74ac60e49685e6"
+ },
+ {
+  "node": "node2",
+  "node_id": "slakshna10fswzjtj6j602khvfkre5nerkyzdl8u2ly7lpv",
+  "kind": "aggregated",
+  "round": 4,
+  "sha256": "729fee2da9451dbf4ba86fe51d166e5e261d4ddec636c81179631f9891475454",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node2/adapters/729fee2da9451dbf4ba86fe51d166e5e261d4ddec636c81179631f9891475454"
+ },
+ {
+  "node": "node2",
+  "node_id": "slakshna10fswzjtj6j602khvfkre5nerkyzdl8u2ly7lpv",
+  "kind": "local",
+  "round": 4,
+  "sha256": "9580760ea1fa653d4e11c733a142f6fac7764af1d36e89b9126a0bcc9371f043",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node2/adapters/9580760ea1fa653d4e11c733a142f6fac7764af1d36e89b9126a0bcc9371f043"
+ },
+ {
+  "node": "node2",
+  "node_id": "slakshna10fswzjtj6j602khvfkre5nerkyzdl8u2ly7lpv",
+  "kind": "aggregated",
+  "round": 5,
+  "sha256": "d6674f33604ba1038cd2bb493cccf4e3c34b6f6a3dd8daae7f873d8664078894",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node2/adapters/d6674f33604ba1038cd2bb493cccf4e3c34b6f6a3dd8daae7f873d8664078894"
+ },
+ {
+  "node": "node2",
+  "node_id": "slakshna10fswzjtj6j602khvfkre5nerkyzdl8u2ly7lpv",
+  "kind": "local",
+  "round": 5,
+  "sha256": "6a3d7233166bf631fe51d3a007fc9b5727f59fcf3ee0b561993b397453e55131",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node2/adapters/6a3d7233166bf631fe51d3a007fc9b5727f59fcf3ee0b561993b397453e55131"
+ },
+ {
+  "node": "node3",
+  "node_id": "slakshna1w4c7yrp05dh4nje8tnqe6k8nk94h9w0ewcgn34",
+  "kind": "aggregated",
+  "round": 1,
+  "sha256": "ee6f1e7a237929049c77be0b9f9268d9add0cdefafcc8c7f022c3058cac7b2ac",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node3/adapters/ee6f1e7a237929049c77be0b9f9268d9add0cdefafcc8c7f022c3058cac7b2ac"
+ },
+ {
+  "node": "node3",
+  "node_id": "slakshna1w4c7yrp05dh4nje8tnqe6k8nk94h9w0ewcgn34",
+  "kind": "local",
+  "round": 1,
+  "sha256": "8e671b7260461b93f087f522ba17edd17dfe2af66149ee1befd5bcdef9f7376a",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node3/adapters/8e671b7260461b93f087f522ba17edd17dfe2af66149ee1befd5bcdef9f7376a"
+ },
+ {
+  "node": "node3",
+  "node_id": "slakshna1w4c7yrp05dh4nje8tnqe6k8nk94h9w0ewcgn34",
+  "kind": "aggregated",
+  "round": 2,
+  "sha256": "6acc5aa58058c34a1f5ae59a547065d2e26fec10096dae4014cd6b0ad8db26bf",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node3/adapters/6acc5aa58058c34a1f5ae59a547065d2e26fec10096dae4014cd6b0ad8db26bf"
+ },
+ {
+  "node": "node3",
+  "node_id": "slakshna1w4c7yrp05dh4nje8tnqe6k8nk94h9w0ewcgn34",
+  "kind": "local",
+  "round": 2,
+  "sha256": "7baab0455c8211aa331484f253d7fa5d379337773339591141d370067c07c9cc",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node3/adapters/7baab0455c8211aa331484f253d7fa5d379337773339591141d370067c07c9cc"
+ },
+ {
+  "node": "node3",
+  "node_id": "slakshna1w4c7yrp05dh4nje8tnqe6k8nk94h9w0ewcgn34",
+  "kind": "aggregated",
+  "round": 3,
+  "sha256": "d237c6587f7113d5b443e6e4c6ea03b64b2a7e4f13c9aa440a5073789b0d8d0e",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node3/adapters/d237c6587f7113d5b443e6e4c6ea03b64b2a7e4f13c9aa440a5073789b0d8d0e"
+ },
+ {
+  "node": "node3",
+  "node_id": "slakshna1w4c7yrp05dh4nje8tnqe6k8nk94h9w0ewcgn34",
+  "kind": "local",
+  "round": 3,
+  "sha256": "d3e5e95bfe00d5e18ed1bd0529e93e6a4a3cae8c86b53ee5f688489d826c284d",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node3/adapters/d3e5e95bfe00d5e18ed1bd0529e93e6a4a3cae8c86b53ee5f688489d826c284d"
+ },
+ {
+  "node": "node3",
+  "node_id": "slakshna1w4c7yrp05dh4nje8tnqe6k8nk94h9w0ewcgn34",
+  "kind": "aggregated",
+  "round": 4,
+  "sha256": "e12f17259b8fd8c62e4f7d26894c592fcf01ed8f9c896ec33ef207db03192ed3",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node3/adapters/e12f17259b8fd8c62e4f7d26894c592fcf01ed8f9c896ec33ef207db03192ed3"
+ },
+ {
+  "node": "node3",
+  "node_id": "slakshna1w4c7yrp05dh4nje8tnqe6k8nk94h9w0ewcgn34",
+  "kind": "local",
+  "round": 4,
+  "sha256": "b8b766924b10f5dfacc5b90aff680723981917f1882bd650b8471527e91a09e7",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node3/adapters/b8b766924b10f5dfacc5b90aff680723981917f1882bd650b8471527e91a09e7"
+ },
+ {
+  "node": "node3",
+  "node_id": "slakshna1w4c7yrp05dh4nje8tnqe6k8nk94h9w0ewcgn34",
+  "kind": "aggregated",
+  "round": 5,
+  "sha256": "d0e87448c0bcd78448b2e8c9f68d1509199334aba06ed1adc9b94df1d7cdee5d",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node3/adapters/d0e87448c0bcd78448b2e8c9f68d1509199334aba06ed1adc9b94df1d7cdee5d"
+ },
+ {
+  "node": "node3",
+  "node_id": "slakshna1w4c7yrp05dh4nje8tnqe6k8nk94h9w0ewcgn34",
+  "kind": "local",
+  "round": 5,
+  "sha256": "c2a5105798bd397cd9a36288587ec628747000d900066d7443e6f50f996641d7",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node3/adapters/c2a5105798bd397cd9a36288587ec628747000d900066d7443e6f50f996641d7"
+ },
+ {
+  "node": "node4",
+  "node_id": "slakshna1fdanuw2txk26jn66mzlwxwnz9ekc2gnwryjt5s",
+  "kind": "aggregated",
+  "round": 1,
+  "sha256": "6e06e76550a80a316e870187f0731f801bf1d7c58ab0f0ce703f36b65e936c44",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node4/adapters/6e06e76550a80a316e870187f0731f801bf1d7c58ab0f0ce703f36b65e936c44"
+ },
+ {
+  "node": "node4",
+  "node_id": "slakshna1fdanuw2txk26jn66mzlwxwnz9ekc2gnwryjt5s",
+  "kind": "local",
+  "round": 1,
+  "sha256": "dc5f07aafa4d81f12f49b5cfba9d3c237a3bcb599c9e5e2993c4881b8d6a6249",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node4/adapters/dc5f07aafa4d81f12f49b5cfba9d3c237a3bcb599c9e5e2993c4881b8d6a6249"
+ },
+ {
+  "node": "node4",
+  "node_id": "slakshna1fdanuw2txk26jn66mzlwxwnz9ekc2gnwryjt5s",
+  "kind": "aggregated",
+  "round": 2,
+  "sha256": "c585309503ef0f9342d17461fb994b066c07cb55e4bde61d16533c14a83b42f1",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node4/adapters/c585309503ef0f9342d17461fb994b066c07cb55e4bde61d16533c14a83b42f1"
+ },
+ {
+  "node": "node4",
+  "node_id": "slakshna1fdanuw2txk26jn66mzlwxwnz9ekc2gnwryjt5s",
+  "kind": "local",
+  "round": 2,
+  "sha256": "42870d6ec47c4d8053c727c3768b50681dc3dab6bed77f9572a6d134de8f0554",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node4/adapters/42870d6ec47c4d8053c727c3768b50681dc3dab6bed77f9572a6d134de8f0554"
+ },
+ {
+  "node": "node4",
+  "node_id": "slakshna1fdanuw2txk26jn66mzlwxwnz9ekc2gnwryjt5s",
+  "kind": "aggregated",
+  "round": 3,
+  "sha256": "24ed5ade4f9e74a6a3a47dc496222360cd34c64339080a2147590a82acbcf7c7",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node4/adapters/24ed5ade4f9e74a6a3a47dc496222360cd34c64339080a2147590a82acbcf7c7"
+ },
+ {
+  "node": "node4",
+  "node_id": "slakshna1fdanuw2txk26jn66mzlwxwnz9ekc2gnwryjt5s",
+  "kind": "local",
+  "round": 3,
+  "sha256": "bc801ea63b639e762df4ed17b8daa9544b06b2be39c1c32fe7a9f3e93f17af32",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node4/adapters/bc801ea63b639e762df4ed17b8daa9544b06b2be39c1c32fe7a9f3e93f17af32"
+ },
+ {
+  "node": "node4",
+  "node_id": "slakshna1fdanuw2txk26jn66mzlwxwnz9ekc2gnwryjt5s",
+  "kind": "aggregated",
+  "round": 4,
+  "sha256": "22e098759abf0dad1294cdefac07c6a03f6aaff505e2a6b3aa9638240fe2bd1e",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node4/adapters/22e098759abf0dad1294cdefac07c6a03f6aaff505e2a6b3aa9638240fe2bd1e"
+ },
+ {
+  "node": "node4",
+  "node_id": "slakshna1fdanuw2txk26jn66mzlwxwnz9ekc2gnwryjt5s",
+  "kind": "local",
+  "round": 4,
+  "sha256": "ce96f6534b4cb7ce5fc5c2daa4a97049d7000bd4e1cbe187c2ae1ff29342047b",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node4/adapters/ce96f6534b4cb7ce5fc5c2daa4a97049d7000bd4e1cbe187c2ae1ff29342047b"
+ },
+ {
+  "node": "node4",
+  "node_id": "slakshna1fdanuw2txk26jn66mzlwxwnz9ekc2gnwryjt5s",
+  "kind": "aggregated",
+  "round": 5,
+  "sha256": "f1fd4ef35ff8fed54f45b213e7db2785a3a33b4a50e0e13ad3517c9f6ccad39d",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node4/adapters/f1fd4ef35ff8fed54f45b213e7db2785a3a33b4a50e0e13ad3517c9f6ccad39d"
+ },
+ {
+  "node": "node4",
+  "node_id": "slakshna1fdanuw2txk26jn66mzlwxwnz9ekc2gnwryjt5s",
+  "kind": "local",
+  "round": 5,
+  "sha256": "8efddfeccf23b9b50af34756bce2878b82909975b89c72db1086c063d59e19c8",
+  "path": "experiments/runs/ag_news_n4_a0.5_s0_s1/data-node4/adapters/8efddfeccf23b9b50af34756bce2878b82909975b89c72db1086c063d59e19c8"
+ }
+]

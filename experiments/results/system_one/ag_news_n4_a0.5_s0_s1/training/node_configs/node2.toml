@@ -1,0 +1,51 @@
+[federation]
+id = "slakshna-exp-ag_news_n4_a0.5_s0_s1"
+name = "SLAKSHNA experiment ag_news_n4_a0.5_s0_s1"
+
+[training]
+epoch_duration_secs = 240
+sync_deadline_secs = 225
+expected_peers = 4
+
+[compression]
+enabled = true
+sparsity = 0.1
+quantization = "symmetric_int8"
+allow_legacy_delta_format = false
+max_payload_bytes = 2000000000
+max_tensor_elements = 2000000000
+
+[node]
+id = "node-2"
+data_dir = "./experiments/runs/ag_news_n4_a0.5_s0_s1/data-node2"
+gpu_id = 1
+num_gpus = 1
+
+[network]
+host = "127.0.0.1"
+p2p_port = 9001
+ws_port = 8601
+api_port = 8546
+peers = []
+
+[discovery]
+mdns = true
+dht = false
+dns = false
+relay = false
+
+[inference]
+enabled = true
+base_model = "Qwen/Qwen2.5-1.5B-Instruct"
+selection = "trust"
+min_trust = 0.0
+sidecar_port = 8766
+sidecar_python = "Bhaskera-serve/.venv/bin/python"
+serve_bhaskera_path = "Bhaskera-serve"
+spawn_sidecar = false
+serve_only = false
+fetch_timeout_secs = 60
+request_timeout_secs = 600
+
+[logging]
+level = "info"

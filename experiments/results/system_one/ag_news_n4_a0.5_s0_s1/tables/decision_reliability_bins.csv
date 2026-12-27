@@ -1,0 +1,181 @@
+format,method,method_name,temperature,bin_low,bin_high,n,mean_confidence,accuracy
+raw,base,Base model (no adapter),1.0,0.0,0.06666666666666667,0,,
+raw,base,Base model (no adapter),1.0,0.06666666666666667,0.13333333333333333,0,,
+raw,base,Base model (no adapter),1.0,0.13333333333333333,0.2,0,,
+raw,base,Base model (no adapter),1.0,0.2,0.26666666666666666,0,,
+raw,base,Base model (no adapter),1.0,0.26666666666666666,0.3333333333333333,0,,
+raw,base,Base model (no adapter),1.0,0.3333333333333333,0.4,0,,
+raw,base,Base model (no adapter),1.0,0.4,0.4666666666666667,1,0.40770697098923847,0.0
+raw,base,Base model (no adapter),1.0,0.4666666666666667,0.5333333333333333,10,0.5103808802785352,0.4
+raw,base,Base model (no adapter),1.0,0.5333333333333333,0.6,15,0.5639842697613252,0.3333333333333333
+raw,base,Base model (no adapter),1.0,0.6,0.6666666666666666,15,0.6386652630239648,0.6
+raw,base,Base model (no adapter),1.0,0.6666666666666666,0.7333333333333333,27,0.6955203084507957,0.7407407407407407
+raw,base,Base model (no adapter),1.0,0.7333333333333333,0.8,46,0.7620049600464762,0.6304347826086957
+raw,base,Base model (no adapter),1.0,0.8,0.8666666666666667,24,0.8287514288288852,0.875
+raw,base,Base model (no adapter),1.0,0.8666666666666667,0.9333333333333333,31,0.9018464549895255,0.7741935483870968
+raw,base,Base model (no adapter),1.0,0.9333333333333333,1.0,831,0.9969793292733019,0.914560770156438
+raw,base,Base model (no adapter),fitted (2.83),0.0,0.06666666666666667,0,,
+raw,base,Base model (no adapter),fitted (2.83),0.06666666666666667,0.13333333333333333,0,,
+raw,base,Base model (no adapter),fitted (2.83),0.13333333333333333,0.2,0,,
+raw,base,Base model (no adapter),fitted (2.83),0.2,0.26666666666666666,0,,
+raw,base,Base model (no adapter),fitted (2.83),0.26666666666666666,0.3333333333333333,1,0.3090924118046565,0.0
+raw,base,Base model (no adapter),fitted (2.83),0.3333333333333333,0.4,0,,
+raw,base,Base model (no adapter),fitted (2.83),0.4,0.4666666666666667,4,0.43050004847734125,0.75
+raw,base,Base model (no adapter),fitted (2.83),0.4666666666666667,0.5333333333333333,19,0.5082439597730886,0.3157894736842105
+raw,base,Base model (no adapter),fitted (2.83),0.5333333333333333,0.6,37,0.5679166721091037,0.6216216216216216
+raw,base,Base model (no adapter),fitted (2.83),0.6,0.6666666666666666,41,0.6362074212645839,0.6585365853658537
+raw,base,Base model (no adapter),fitted (2.83),0.6666666666666666,0.7333333333333333,40,0.6999698941532972,0.775
+raw,base,Base model (no adapter),fitted (2.83),0.7333333333333333,0.8,54,0.7706738952303702,0.7962962962962963
+raw,base,Base model (no adapter),fitted (2.83),0.8,0.8666666666666667,85,0.8351412822044241,0.8941176470588236
+raw,base,Base model (no adapter),fitted (2.83),0.8666666666666667,0.9333333333333333,486,0.9136174969614967,0.9074074074074074
+raw,base,Base model (no adapter),fitted (2.83),0.9333333333333333,1.0,233,0.9402651374669903,0.9527896995708155
+raw,own,Own adapter only,1.0,0.0,0.06666666666666667,0,,
+raw,own,Own adapter only,1.0,0.06666666666666667,0.13333333333333333,0,,
+raw,own,Own adapter only,1.0,0.13333333333333333,0.2,0,,
+raw,own,Own adapter only,1.0,0.2,0.26666666666666666,0,,
+raw,own,Own adapter only,1.0,0.26666666666666666,0.3333333333333333,1,0.28229547664523125,0.0
+raw,own,Own adapter only,1.0,0.3333333333333333,0.4,5,0.3679921567440033,0.2
+raw,own,Own adapter only,1.0,0.4,0.4666666666666667,7,0.4410826691559383,0.2857142857142857
+raw,own,Own adapter only,1.0,0.4666666666666667,0.5333333333333333,22,0.5093711184507067,0.6363636363636364
+raw,own,Own adapter only,1.0,0.5333333333333333,0.6,42,0.5629716476514226,0.5714285714285714
+raw,own,Own adapter only,1.0,0.6,0.6666666666666666,35,0.6367794790438244,0.6571428571428571
+raw,own,Own adapter only,1.0,0.6666666666666666,0.7333333333333333,39,0.7026655719830439,0.6410256410256411
+raw,own,Own adapter only,1.0,0.7333333333333333,0.8,54,0.7672650916156946,0.7222222222222222
+raw,own,Own adapter only,1.0,0.8,0.8666666666666667,92,0.8338928182163964,0.7282608695652174
+raw,own,Own adapter only,1.0,0.8666666666666667,0.9333333333333333,175,0.9071974219594683,0.8514285714285714
+raw,own,Own adapter only,1.0,0.9333333333333333,1.0,528,0.968170538234214,0.9299242424242424
+raw,own,Own adapter only,fitted (1.19),0.0,0.06666666666666667,0,,
+raw,own,Own adapter only,fitted (1.19),0.06666666666666667,0.13333333333333333,0,,
+raw,own,Own adapter only,fitted (1.19),0.13333333333333333,0.2,0,,
+raw,own,Own adapter only,fitted (1.19),0.2,0.26666666666666666,0,,
+raw,own,Own adapter only,fitted (1.19),0.26666666666666666,0.3333333333333333,2,0.30461214683794513,0.5
+raw,own,Own adapter only,fitted (1.19),0.3333333333333333,0.4,6,0.37227023558395533,0.0
+raw,own,Own adapter only,fitted (1.19),0.4,0.4666666666666667,8,0.43275564458292215,0.375
+raw,own,Own adapter only,fitted (1.19),0.4666666666666667,0.5333333333333333,38,0.5095035617581859,0.631578947368421
+raw,own,Own adapter only,fitted (1.19),0.5333333333333333,0.6,40,0.5639744375997983,0.525
+raw,own,Own adapter only,fitted (1.19),0.6,0.6666666666666666,44,0.6348998076477591,0.7045454545454546
+raw,own,Own adapter only,fitted (1.19),0.6666666666666666,0.7333333333333333,51,0.7025192439244781,0.7058823529411765
+raw,own,Own adapter only,fitted (1.19),0.7333333333333333,0.8,84,0.7683592793004225,0.7142857142857143
+raw,own,Own adapter only,fitted (1.19),0.8,0.8666666666666667,125,0.8390610735303902,0.856
+raw,own,Own adapter only,fitted (1.19),0.8666666666666667,0.9333333333333333,254,0.9046599461767548,0.8779527559055118
+raw,own,Own adapter only,fitted (1.19),0.9333333333333333,1.0,348,0.9532923805841715,0.9454022988505747
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.0,0.06666666666666667,0,,
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.06666666666666667,0.13333333333333333,0,,
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.13333333333333333,0.2,0,,
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.2,0.26666666666666666,0,,
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.26666666666666666,0.3333333333333333,0,,
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.3333333333333333,0.4,2,0.37758227980449366,0.0
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.4,0.4666666666666667,13,0.43887367854789106,0.46153846153846156
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.4666666666666667,0.5333333333333333,61,0.5062521083869115,0.5737704918032787
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.5333333333333333,0.6,65,0.5664201150951359,0.6
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.6,0.6666666666666666,76,0.6367146530086057,0.8552631578947368
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.6666666666666666,0.7333333333333333,81,0.6983056999484555,0.8888888888888888
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.7333333333333333,0.8,82,0.7704442575943117,0.9390243902439024
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.8,0.8666666666666667,118,0.8346054364572599,0.9576271186440678
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.8666666666666667,0.9333333333333333,203,0.9050574857196572,0.9261083743842364
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.9333333333333333,1.0,299,0.9536002713406734,0.9866220735785953
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.0,0.06666666666666667,0,,
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.06666666666666667,0.13333333333333333,0,,
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.13333333333333333,0.2,0,,
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.2,0.26666666666666666,0,,
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.26666666666666666,0.3333333333333333,0,,
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.3333333333333333,0.4,1,0.3642179488631134,0.0
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.4,0.4666666666666667,9,0.44826548769150754,0.5555555555555556
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.4666666666666667,0.5333333333333333,45,0.5098465681087474,0.5777777777777777
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.5333333333333333,0.6,56,0.5650382372888292,0.5714285714285714
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.6,0.6666666666666666,56,0.6315569913685487,0.7321428571428571
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.6666666666666666,0.7333333333333333,88,0.699967672691603,0.875
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.7333333333333333,0.8,63,0.7660694626806483,0.9047619047619048
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.8,0.8666666666666667,87,0.8357541860486789,0.9425287356321839
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.8666666666666667,0.9333333333333333,111,0.9030766196328248,0.963963963963964
+raw,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.71),0.9333333333333333,1.0,484,0.9769866146183966,0.9607438016528925
+chat,base,Base model (no adapter),1.0,0.0,0.06666666666666667,0,,
+chat,base,Base model (no adapter),1.0,0.06666666666666667,0.13333333333333333,0,,
+chat,base,Base model (no adapter),1.0,0.13333333333333333,0.2,0,,
+chat,base,Base model (no adapter),1.0,0.2,0.26666666666666666,0,,
+chat,base,Base model (no adapter),1.0,0.26666666666666666,0.3333333333333333,1,0.328458730597049,0.0
+chat,base,Base model (no adapter),1.0,0.3333333333333333,0.4,0,,
+chat,base,Base model (no adapter),1.0,0.4,0.4666666666666667,1,0.4441181141883135,0.0
+chat,base,Base model (no adapter),1.0,0.4666666666666667,0.5333333333333333,14,0.5170312744698354,0.5714285714285714
+chat,base,Base model (no adapter),1.0,0.5333333333333333,0.6,14,0.5750978690484772,0.35714285714285715
+chat,base,Base model (no adapter),1.0,0.6,0.6666666666666666,18,0.6336602089116544,0.5555555555555556
+chat,base,Base model (no adapter),1.0,0.6666666666666666,0.7333333333333333,16,0.7071850662177894,0.5625
+chat,base,Base model (no adapter),1.0,0.7333333333333333,0.8,24,0.7684903830134621,0.6666666666666666
+chat,base,Base model (no adapter),1.0,0.8,0.8666666666666667,22,0.8380459093234756,0.5454545454545454
+chat,base,Base model (no adapter),1.0,0.8666666666666667,0.9333333333333333,35,0.9015346612249102,0.8
+chat,base,Base model (no adapter),1.0,0.9333333333333333,1.0,855,0.9959511697292328,0.8970760233918129
+chat,base,Base model (no adapter),fitted (3.08),0.0,0.06666666666666667,0,,
+chat,base,Base model (no adapter),fitted (3.08),0.06666666666666667,0.13333333333333333,0,,
+chat,base,Base model (no adapter),fitted (3.08),0.13333333333333333,0.2,0,,
+chat,base,Base model (no adapter),fitted (3.08),0.2,0.26666666666666666,0,,
+chat,base,Base model (no adapter),fitted (3.08),0.26666666666666666,0.3333333333333333,2,0.30788074371949853,0.5
+chat,base,Base model (no adapter),fitted (3.08),0.3333333333333333,0.4,4,0.3678833429866799,0.0
+chat,base,Base model (no adapter),fitted (3.08),0.4,0.4666666666666667,10,0.43604920525680824,0.6
+chat,base,Base model (no adapter),fitted (3.08),0.4666666666666667,0.5333333333333333,27,0.5098990166979578,0.4444444444444444
+chat,base,Base model (no adapter),fitted (3.08),0.5333333333333333,0.6,28,0.5749446525914078,0.7142857142857143
+chat,base,Base model (no adapter),fitted (3.08),0.6,0.6666666666666666,37,0.6348013849209165,0.6756756756756757
+chat,base,Base model (no adapter),fitted (3.08),0.6666666666666666,0.7333333333333333,50,0.7060112382281525,0.8
+chat,base,Base model (no adapter),fitted (3.08),0.7333333333333333,0.8,73,0.7705879619766544,0.7534246575342466
+chat,base,Base model (no adapter),fitted (3.08),0.8,0.8666666666666667,139,0.838449114507498,0.8057553956834532
+chat,base,Base model (no adapter),fitted (3.08),0.8666666666666667,0.9333333333333333,618,0.9077644154275563,0.93042071197411
+chat,base,Base model (no adapter),fitted (3.08),0.9333333333333333,1.0,12,0.9365923992591455,0.8333333333333334
+chat,own,Own adapter only,1.0,0.0,0.06666666666666667,0,,
+chat,own,Own adapter only,1.0,0.06666666666666667,0.13333333333333333,0,,
+chat,own,Own adapter only,1.0,0.13333333333333333,0.2,0,,
+chat,own,Own adapter only,1.0,0.2,0.26666666666666666,0,,
+chat,own,Own adapter only,1.0,0.26666666666666666,0.3333333333333333,3,0.3245565975084901,0.3333333333333333
+chat,own,Own adapter only,1.0,0.3333333333333333,0.4,2,0.38171795196831226,0.5
+chat,own,Own adapter only,1.0,0.4,0.4666666666666667,10,0.43178359447047115,0.4
+chat,own,Own adapter only,1.0,0.4666666666666667,0.5333333333333333,43,0.5088801104250515,0.5348837209302325
+chat,own,Own adapter only,1.0,0.5333333333333333,0.6,56,0.5673702665538128,0.6785714285714286
+chat,own,Own adapter only,1.0,0.6,0.6666666666666666,56,0.6377060719033969,0.5178571428571429
+chat,own,Own adapter only,1.0,0.6666666666666666,0.7333333333333333,61,0.6991592259680639,0.5573770491803278
+chat,own,Own adapter only,1.0,0.7333333333333333,0.8,67,0.7683213134643747,0.7014925373134329
+chat,own,Own adapter only,1.0,0.8,0.8666666666666667,79,0.835775306613385,0.7215189873417721
+chat,own,Own adapter only,1.0,0.8666666666666667,0.9333333333333333,149,0.9070171574818208,0.8120805369127517
+chat,own,Own adapter only,1.0,0.9333333333333333,1.0,474,0.970127321213861,0.9071729957805907
+chat,own,Own adapter only,fitted (1.30),0.0,0.06666666666666667,0,,
+chat,own,Own adapter only,fitted (1.30),0.06666666666666667,0.13333333333333333,0,,
+chat,own,Own adapter only,fitted (1.30),0.13333333333333333,0.2,0,,
+chat,own,Own adapter only,fitted (1.30),0.2,0.26666666666666666,0,,
+chat,own,Own adapter only,fitted (1.30),0.26666666666666666,0.3333333333333333,3,0.3158235170404872,0.3333333333333333
+chat,own,Own adapter only,fitted (1.30),0.3333333333333333,0.4,6,0.3791808960116858,0.3333333333333333
+chat,own,Own adapter only,fitted (1.30),0.4,0.4666666666666667,15,0.4417236570618882,0.26666666666666666
+chat,own,Own adapter only,fitted (1.30),0.4666666666666667,0.5333333333333333,56,0.5052569642646499,0.6607142857142857
+chat,own,Own adapter only,fitted (1.30),0.5333333333333333,0.6,60,0.5668004836287505,0.6166666666666667
+chat,own,Own adapter only,fitted (1.30),0.6,0.6666666666666666,73,0.6318089708470158,0.4520547945205479
+chat,own,Own adapter only,fitted (1.30),0.6666666666666666,0.7333333333333333,63,0.7003339501156431,0.746031746031746
+chat,own,Own adapter only,fitted (1.30),0.7333333333333333,0.8,81,0.7651786043628354,0.691358024691358
+chat,own,Own adapter only,fitted (1.30),0.8,0.8666666666666667,128,0.8363663482508372,0.8046875
+chat,own,Own adapter only,fitted (1.30),0.8666666666666667,0.9333333333333333,243,0.9048109363612699,0.8641975308641975
+chat,own,Own adapter only,fitted (1.30),0.9333333333333333,1.0,272,0.9516041021495149,0.9301470588235294
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.0,0.06666666666666667,0,,
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.06666666666666667,0.13333333333333333,0,,
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.13333333333333333,0.2,0,,
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.2,0.26666666666666666,0,,
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.26666666666666666,0.3333333333333333,0,,
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.3333333333333333,0.4,0,,
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.4,0.4666666666666667,9,0.4435559975131416,0.5555555555555556
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.4666666666666667,0.5333333333333333,46,0.5073793167355426,0.5
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.5333333333333333,0.6,60,0.5669505085532112,0.6
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.6,0.6666666666666666,77,0.6324522838162581,0.7532467532467533
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.6666666666666666,0.7333333333333333,101,0.6984192503677582,0.8613861386138614
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.7333333333333333,0.8,106,0.7681131316594327,0.9433962264150944
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.8,0.8666666666666667,129,0.8357209535253096,0.9457364341085271
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.8666666666666667,0.9333333333333333,173,0.9035066172573855,0.930635838150289
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",1.0,0.9333333333333333,1.0,299,0.962795969751549,0.9866220735785953
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.0,0.06666666666666667,0,,
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.06666666666666667,0.13333333333333333,0,,
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.13333333333333333,0.2,0,,
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.2,0.26666666666666666,0,,
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.26666666666666666,0.3333333333333333,0,,
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.3333333333333333,0.4,0,,
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.4,0.4666666666666667,4,0.4502983004199351,0.25
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.4666666666666667,0.5333333333333333,34,0.50931237432398,0.47058823529411764
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.5333333333333333,0.6,47,0.5685592464622121,0.5319148936170213
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.6,0.6666666666666666,64,0.6333645958006378,0.703125
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.6666666666666666,0.7333333333333333,88,0.7062590107171172,0.8409090909090909
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.7333333333333333,0.8,95,0.7634521417650656,0.9157894736842105
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.8,0.8666666666666667,116,0.8339228480772632,0.9396551724137931
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.8666666666666667,0.9333333333333333,146,0.9019021837678527,0.9246575342465754
+chat,mix_uniform_prob,"Federated mix, plain average of the adapters' probabilities",fitted (0.65),0.9333333333333333,1.0,406,0.9787917817192319,0.9753694581280788

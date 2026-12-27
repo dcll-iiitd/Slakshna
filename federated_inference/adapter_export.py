@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -24,8 +25,6 @@ from typing import Any
 
 import torch
 from safetensors.torch import save_file
-
-from evaluations.prepare_sync_round_adapter import normalize_lora_keys
 
 _DTYPES = {
     "bfloat16": torch.bfloat16,
@@ -40,6 +39,53 @@ def sha256_file(path: Path) -> str:
         while chunk := f.read(1024 * 1024):
             h.update(chunk)
     return h.hexdigest()
+
+
+def normalize_lora_keys(state_dict: dict[str, torch.Tensor]) -> tuple[dict[str, torch.Tensor], int, list[str]]:
+    """
+    Normalizes state dict keys to standard PEFT format:
+    - Strips 'module.' prefix if present.
+    - Normalizes 'lora_A.default.weight' -> 'lora_A.weight'.
+    - Auto-detects LoRA rank and target modules.
+    """
+    cleaned_sd: dict[str, torch.Tensor] = {}
+    target_modules_set: set[str] = set()
+    detected_ranks: set[int] = set()
+
+    for key, tensor in state_dict.items():
+        if not torch.is_tensor(tensor):
+            continue
+
+        clean_k = key
+        if clean_k.startswith("module."):
+            clean_k = clean_k[len("module."):]
+
+        # Normalize adapter name: e.g. lora_A.default.weight -> lora_A.weight
+        clean_k = re.sub(r"(lora_[AB])\.[^.]+\.(weight)", r"\1.\2", clean_k)
+
+        # Detect rank and target module from lora_A / lora_B
+        if "lora_A" in clean_k:
+            detected_ranks.add(tensor.shape[0])
+            parts = clean_k.split(".")
+            for i, p in enumerate(parts):
+                if p == "lora_A" and i > 0:
+                    target_modules_set.add(parts[i - 1])
+        elif "lora_B" in clean_k:
+            detected_ranks.add(tensor.shape[1])
+            parts = clean_k.split(".")
+            for i, p in enumerate(parts):
+                if p == "lora_B" and i > 0:
+                    target_modules_set.add(parts[i - 1])
+
+        cleaned_sd[clean_k] = tensor
+
+    if not cleaned_sd:
+        raise ValueError("No tensor weights found in state dict!")
+
+    detected_rank = max(detected_ranks) if detected_ranks else 16
+    target_modules = sorted(list(target_modules_set)) if target_modules_set else ["q_proj", "v_proj"]
+
+    return cleaned_sd, detected_rank, target_modules
 
 
 def export_adapter(

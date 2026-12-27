@@ -48,6 +48,9 @@ pub struct InferenceConfig {
     /// Refuse to fetch adapters larger than this.
     #[serde(default = "default_max_adapter_bytes")]
     pub max_adapter_bytes: u64,
+    /// Append every question, answer, decision and feedback to `<data_dir>/inference_log.jsonl`.
+    #[serde(default = "default_true")]
+    pub log_queries: bool,
     /// Base model the local inference sidecar loads (HF name or local path).
     /// Adapters advertising a different base model are never selected.
     #[serde(default)]
@@ -126,6 +129,7 @@ impl Default for InferenceConfig {
             sidecar_python: default_sidecar_python(),
             spawn_sidecar: true,
             serve_only: false,
+            log_queries: true,
             decision_k: default_decision_k(),
             combine: default_combine(),
             weight_temperature: default_weight_temperature(),

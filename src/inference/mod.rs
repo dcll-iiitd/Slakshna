@@ -5,6 +5,7 @@
 //! SHA-256 → attach to the local model and generate on-device through the
 //! Python sidecar (Bhaskera `serve` branch + PEFT).
 
+pub mod query_log;
 pub mod selector;
 pub mod trust;
 
@@ -14,6 +15,7 @@ use crate::network::mesh::MeshNetwork;
 use crate::network::Network;
 use crate::registry::{AdapterMeta, AdapterRegistry};
 use crate::state::State;
+use query_log::QueryLog;
 use selector::{select, select_top_k, SelectionContext, Strategy};
 use trust::{brier_skill, InferenceTrust, TrustChange, DECISION_TRUST_FILE};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
@@ -301,6 +303,8 @@ pub struct InferenceService {
     decision_trust: Mutex<InferenceTrust>,
     pending_answers: Mutex<HashMap<String, PendingAnswer>>,
     pending_decisions: Mutex<HashMap<String, PendingDecision>>,
+    /// Permanent record of questions, answers, decisions and feedback.
+    query_log: QueryLog,
 }
 
 impl InferenceService {
@@ -318,6 +322,7 @@ impl InferenceService {
             decision_trust: Mutex::new(InferenceTrust::load_named(&dir, DECISION_TRUST_FILE, rate)),
             pending_answers: Mutex::new(HashMap::new()),
             pending_decisions: Mutex::new(HashMap::new()),
+            query_log: QueryLog::new(&dir, config.inference.log_queries),
             config,
             own_node_id,
             history,
@@ -486,6 +491,39 @@ impl InferenceService {
     ///    (no generation) and the distributions are mixed with trust weights.
     /// The state, question and options never leave the node.
     pub async fn decide(&self, req: DecideRequest) -> Result<DecideResponse, BoxError> {
+        let inf = &self.config.inference;
+        let entry = serde_json::json!({
+            "state": req.state,
+            "question": req.question,
+            "options": req.options,
+            "k": req.k.unwrap_or(inf.decision_k),
+            "combine": req.combine.as_deref().unwrap_or(&inf.combine),
+            "permutations": req.permutations.unwrap_or(inf.permutations),
+            "calibration_temperature": req.calibration_temperature.unwrap_or(inf.calibration_temperature),
+            "from_nodes": req.from_nodes,
+        });
+        let result = self.make_decision(req).await;
+        self.log_result("decision", "decision_error", entry, &result);
+        result
+    }
+
+    /// Log a request together with its reply, or with the error it ended in.
+    fn log_result<T: Serialize>(&self, ok: &str, failed: &str, mut entry: serde_json::Value, result: &Result<T, BoxError>) {
+        match result {
+            Ok(resp) => {
+                if let (Some(e), Ok(serde_json::Value::Object(r))) = (entry.as_object_mut(), serde_json::to_value(resp)) {
+                    e.extend(r);
+                }
+                self.query_log.append(ok, entry);
+            }
+            Err(e) => {
+                entry["error"] = e.to_string().into();
+                self.query_log.append(failed, entry);
+            }
+        }
+    }
+
+    async fn make_decision(&self, req: DecideRequest) -> Result<DecideResponse, BoxError> {
         let t_start = std::time::Instant::now();
         let inf = &self.config.inference;
         if req.options.len() < 2 || req.options.len() > 255 {
@@ -652,17 +690,18 @@ impl InferenceService {
     /// adapter of that decision and update its node's decision trust. Once per decision.
     pub async fn decide_feedback(&self, req: DecideFeedbackRequest) -> Result<DecideFeedbackResponse, BoxError> {
         let ttl = std::time::Duration::from_secs(self.config.inference.feedback_ttl_secs);
-        let pending = self
-            .pending_decisions
-            .lock()
-            .await
-            .remove(&req.request_id)
-            .ok_or("unknown request_id, or feedback was already given for it")?;
+        let pending = {
+            const UNKNOWN: &str = "unknown request_id, or feedback was already given for it";
+            let mut all = self.pending_decisions.lock().await;
+            // Checked before the decision is taken out: a mistyped index must not use up its feedback.
+            let n = all.get(&req.request_id).ok_or(UNKNOWN)?.n_options;
+            if req.gold >= n {
+                return Err(format!("gold must be an option index below {n}").into());
+            }
+            all.remove(&req.request_id).ok_or(UNKNOWN)?
+        };
         if pending.at.elapsed() > ttl {
             return Err("feedback window for this decision has expired".into());
-        }
-        if req.gold >= pending.n_options {
-            return Err(format!("gold must be an option index below {}", pending.n_options).into());
         }
         let mut trust = self.decision_trust.lock().await;
         let mut members = Vec::new();
@@ -694,12 +733,16 @@ impl InferenceService {
                 .collect::<Vec<_>>()
                 .join(", ")
         );
-        Ok(DecideFeedbackResponse {
+        let resp = DecideFeedbackResponse {
             gold: req.gold,
             mixed_choice: pending.mixed_choice,
             correct: pending.mixed_choice == req.gold,
             members,
-        })
+        };
+        let mut entry = serde_json::to_value(&resp)?;
+        entry["request_id"] = req.request_id.into();
+        self.query_log.append("decision_feedback", entry);
+        Ok(resp)
     }
 
     /// `POST /infer/feedback`: credit one generated answer's score to the node whose
@@ -730,16 +773,33 @@ impl InferenceService {
             "📝 Answer feedback {:.2} for {}: inference trust {:.3} -> {:.3}",
             req.score, answer.node_id, change.trust_before, change.trust_after
         );
-        Ok(FeedbackResponse {
+        let resp = FeedbackResponse {
             node_id: answer.node_id,
             round: answer.round,
             sha256: answer.sha256,
             answer_score: req.score,
             change,
-        })
+        };
+        let mut entry = serde_json::to_value(&resp)?;
+        entry["request_id"] = req.request_id.into();
+        self.query_log.append("feedback", entry);
+        Ok(resp)
     }
 
     pub async fn infer(&self, req: InferRequest) -> Result<InferResponse, BoxError> {
+        let entry = serde_json::json!({
+            "prompt": req.prompt,
+            "max_tokens": req.max_tokens,
+            "temperature": req.temperature,
+            "selection": req.selection.as_deref().unwrap_or(&self.config.inference.selection),
+            "from_node": req.from_node,
+        });
+        let result = self.answer(req).await;
+        self.log_result("answer", "error", entry, &result);
+        result
+    }
+
+    async fn answer(&self, req: InferRequest) -> Result<InferResponse, BoxError> {
         let strategy: Strategy = req
             .selection
             .as_deref()
@@ -845,13 +905,15 @@ impl InferenceService {
 
     /// Return the local directory of `meta`'s adapter, downloading it by hash
     /// from the nodes that hold it if it is not cached. The bool is true on a cache hit.
+    /// A cached copy must still match the advertised hash; one that does not is
+    /// downloaded again.
     async fn ensure_adapter(
         &self,
         meta: &AdapterMeta,
         registry: &Arc<RwLock<AdapterRegistry>>,
     ) -> Result<(PathBuf, bool), BoxError> {
         let final_dir = self.adapters_dir().join(&meta.sha256);
-        if final_dir.join(WEIGHTS_FILE).is_file() && final_dir.join(CONFIG_FILE).is_file() {
+        if self.cached_copy_ok(meta, &final_dir).await {
             touch(&final_dir);
             return Ok((final_dir, true));
         }
@@ -862,8 +924,11 @@ impl InferenceService {
         };
         let _guard = hash_lock.lock().await;
         // Another query may have finished the download while we waited.
-        if final_dir.join(WEIGHTS_FILE).is_file() && final_dir.join(CONFIG_FILE).is_file() {
+        if self.cached_copy_ok(meta, &final_dir).await {
             return Ok((final_dir, true));
+        }
+        if final_dir.join(WEIGHTS_FILE).is_file() {
+            warn!("🚫 Cached adapter {} does not match its advertised hash or config; fetching it again", &meta.sha256[..12]);
         }
 
         if meta.size > self.config.inference.max_adapter_bytes {
@@ -912,7 +977,12 @@ impl InferenceService {
             }
 
             std::fs::write(tmp_dir.join(CONFIG_FILE), &meta.adapter_config)?;
-            let _ = std::fs::remove_dir_all(&final_dir); // clear any partial leftovers
+            // Our own export carries metadata that marks it as ours after a restart: keep it.
+            let own_meta = final_dir.join("adapter_meta.json");
+            if own_meta.is_file() {
+                std::fs::copy(&own_meta, tmp_dir.join("adapter_meta.json"))?;
+            }
+            let _ = std::fs::remove_dir_all(&final_dir); // clear any partial or damaged copy
             std::fs::rename(&tmp_dir, &final_dir)?;
             info!("✅ Adapter {} verified and cached", &meta.sha256[..12]);
             self.evict_cache(registry).await;
@@ -921,6 +991,13 @@ impl InferenceService {
 
         let _ = std::fs::remove_dir_all(&tmp_dir);
         Err(last_err)
+    }
+
+    /// Whether `dir` holds exactly the adapter `meta` advertises.
+    async fn cached_copy_ok(&self, meta: &AdapterMeta, dir: &Path) -> bool {
+        // The config is signed too: a changed alpha or rank changes the answers as much as the weights.
+        same_json_file(&dir.join(CONFIG_FILE), &meta.adapter_config)
+            && matches!(sha256_file(&dir.join(WEIGHTS_FILE)).await, Ok(h) if h == meta.sha256)
     }
 
     /// Keep at most `cache_max_adapters` fetched adapters; our own are never evicted.
@@ -988,6 +1065,13 @@ impl InferenceService {
 /// Bump a directory's mtime so LRU eviction sees it as recently used.
 fn touch(dir: &Path) {
     let _ = std::fs::File::open(dir).and_then(|f| f.set_modified(std::time::SystemTime::now()));
+}
+
+/// Same JSON content, whatever the formatting (a node's own export is indented).
+fn same_json_file(path: &Path, expected: &str) -> bool {
+    let parse = |s: &str| serde_json::from_str::<serde_json::Value>(s).ok();
+    let found = std::fs::read_to_string(path).ok().and_then(|s| parse(&s));
+    found.is_some() && found == parse(expected)
 }
 
 async fn sha256_file(path: &Path) -> Result<String, BoxError> {

@@ -1,0 +1,49 @@
+format,test_set,poisoned_members,weights,rule,accuracy,ece
+chat,global,0,equal weights,logit_mean,0.886,0.03239694574447708
+chat,global,0,equal weights,prob_mean,0.887,0.07368060923612292
+chat,global,0,trust-weighted (bad peers detected: trust 0.05 vs 0.25),logit_mean,0.886,0.03239694574447708
+chat,global,0,trust-weighted (bad peers detected: trust 0.05 vs 0.25),prob_mean,0.887,0.07368060923612292
+chat,global,1,equal weights,logit_mean,0.8414999999999999,0.08968835711759143
+chat,global,1,equal weights,prob_mean,0.839,0.2487735939763335
+chat,global,1,trust-weighted (bad peers detected: trust 0.05 vs 0.25),logit_mean,0.8765000000000001,0.03027080039949312
+chat,global,1,trust-weighted (bad peers detected: trust 0.05 vs 0.25),prob_mean,0.88075,0.09977511538260131
+chat,global,2,equal weights,logit_mean,0.5071666666666667,0.2480518903474304
+chat,global,2,equal weights,prob_mean,0.18916666666666668,0.3366326007576377
+chat,global,2,trust-weighted (bad peers detected: trust 0.05 vs 0.25),logit_mean,0.851,0.04917726733152658
+chat,global,2,trust-weighted (bad peers detected: trust 0.05 vs 0.25),prob_mean,0.8481666666666666,0.1338143270287178
+chat,own local,0,equal weights,logit_mean,0.8725,0.04293634496557176
+chat,own local,0,equal weights,prob_mean,0.8855,0.09408804244864155
+chat,own local,0,trust-weighted (bad peers detected: trust 0.05 vs 0.25),logit_mean,0.8725,0.04293634496557176
+chat,own local,0,trust-weighted (bad peers detected: trust 0.05 vs 0.25),prob_mean,0.8855,0.09408804244864155
+chat,own local,1,equal weights,logit_mean,0.8325,0.10712045275333552
+chat,own local,1,equal weights,prob_mean,0.8368333333333333,0.24554835452439927
+chat,own local,1,trust-weighted (bad peers detected: trust 0.05 vs 0.25),logit_mean,0.8713333333333333,0.04786354053758322
+chat,own local,1,trust-weighted (bad peers detected: trust 0.05 vs 0.25),prob_mean,0.8845000000000001,0.11233540424666756
+chat,own local,2,equal weights,logit_mean,0.5545,0.29408120908385504
+chat,own local,2,equal weights,prob_mean,0.20433333333333334,0.32310590452199095
+chat,own local,2,trust-weighted (bad peers detected: trust 0.05 vs 0.25),logit_mean,0.871,0.05801466406820766
+chat,own local,2,trust-weighted (bad peers detected: trust 0.05 vs 0.25),prob_mean,0.8704999999999999,0.15140168670361656
+raw,global,0,equal weights,logit_mean,0.889,0.032378731262404335
+raw,global,0,equal weights,prob_mean,0.89,0.08188502396458006
+raw,global,0,trust-weighted (bad peers detected: trust 0.05 vs 0.25),logit_mean,0.889,0.032378731262404335
+raw,global,0,trust-weighted (bad peers detected: trust 0.05 vs 0.25),prob_mean,0.89,0.08188502396458006
+raw,global,1,equal weights,logit_mean,0.8374999999999999,0.12912530412236412
+raw,global,1,equal weights,prob_mean,0.8405,0.25480896909734274
+raw,global,1,trust-weighted (bad peers detected: trust 0.05 vs 0.25),logit_mean,0.8765000000000001,0.03535425181970001
+raw,global,1,trust-weighted (bad peers detected: trust 0.05 vs 0.25),prob_mean,0.88,0.10236169560013923
+raw,global,2,equal weights,logit_mean,0.3133333333333333,0.4048072832822944
+raw,global,2,equal weights,prob_mean,0.0765,0.45057726113091695
+raw,global,2,trust-weighted (bad peers detected: trust 0.05 vs 0.25),logit_mean,0.8523333333333333,0.059235606108774375
+raw,global,2,trust-weighted (bad peers detected: trust 0.05 vs 0.25),prob_mean,0.8511666666666667,0.14957485052514632
+raw,own local,0,equal weights,logit_mean,0.8735,0.04781342447495747
+raw,own local,0,equal weights,prob_mean,0.873,0.09447485834400328
+raw,own local,0,trust-weighted (bad peers detected: trust 0.05 vs 0.25),logit_mean,0.8735,0.04781342447495747
+raw,own local,0,trust-weighted (bad peers detected: trust 0.05 vs 0.25),prob_mean,0.873,0.09447485834400328
+raw,own local,1,equal weights,logit_mean,0.8278333333333333,0.14161934959498454
+raw,own local,1,equal weights,prob_mean,0.8358333333333333,0.25415764140452335
+raw,own local,1,trust-weighted (bad peers detected: trust 0.05 vs 0.25),logit_mean,0.8718333333333333,0.05275504810597775
+raw,own local,1,trust-weighted (bad peers detected: trust 0.05 vs 0.25),prob_mean,0.8771666666666667,0.1188836296300489
+raw,own local,2,equal weights,logit_mean,0.33016666666666666,0.4049137667445364
+raw,own local,2,equal weights,prob_mean,0.0725,0.4539816930220553
+raw,own local,2,trust-weighted (bad peers detected: trust 0.05 vs 0.25),logit_mean,0.8701666666666666,0.06940753392306914
+raw,own local,2,trust-weighted (bad peers detected: trust 0.05 vs 0.25),prob_mean,0.8730000000000001,0.17169911847703434

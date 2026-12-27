@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Everything after training for the System One evaluation of one run, one GPU job at a time so latency stays clean.
-#   experiments/run_system_one.sh <tag> [steps]     steps (default all): offline serve vllm fault tables
+#   experiments/run_system_one.sh <tag> [steps]     steps (default all): offline serve vllm fault learn tables
+#   learn: decision trust learned from known answers, on every node. serve, fault and learn start from zero trust;
+#          trust from an earlier run is moved to data-node*/decision_trust.<time>.json, not deleted.
 # Results: experiments/results/system_one/<tag>/   Logs: experiments/runs/<tag>/logs/
 set -u
 TAG="$1"
-STEPS="${2:-offline serve vllm fault tables}"
+STEPS="${2:-offline serve vllm fault learn tables}"
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO"
 PY=Bhaskera-serve/.venv/bin/python
@@ -15,7 +17,11 @@ mkdir -p "$R/raw" "$L"
 has() { [[ " $STEPS " == *" $1 "* ]]; }
 say() { echo "[$(date -u +%T)] $*"; }
 N1=${TAG/_n4_/_n1_}
-EXTRA="${TAG}_isolated:local_only,${N1}_central:centralised"
+# Baseline runs are optional: only the ones that exist are scored.
+EXTRA=""
+for b in "${TAG}_isolated:local_only" "${N1}_central:centralised"; do
+  [ -f "experiments/runs/${b%%:*}/run.json" ] && EXTRA="${EXTRA:+$EXTRA,}$b"
+done
 OPTS=""; [[ "$TAG" == banking77* ]] && OPTS="--option-counts 4,16,52 --n-global 462 --n-local 200 --formats raw"
 
 wait_sidecars() {
@@ -45,6 +51,11 @@ else:
 PY
 }
 
+if has serve || has fault || has learn; then
+  for f in experiments/runs/"$TAG"/data-node*/decision_trust.json; do
+    [ -f "$f" ] && mv "$f" "${f%.json}.$(date -u +%Y%m%dT%H%M%S).json"
+  done
+fi
 if has offline; then
   say "offline decision evaluation"
   $PY experiments/eval_decisions.py --tag "$TAG" --gpu "${GPU:-1}" --extra-runs "$EXTRA" $OPTS > "$L/eval_decisions.log" 2>&1 || say "offline eval failed"
@@ -71,6 +82,14 @@ fi
 if has fault; then
   say "fault tolerance (/decide, k = 4)"
   $PY experiments/fault_test.py --tag "$TAG" --endpoint decide --methods k4 --n 30 --out "$R" > "$L/fault_decide.log" 2>&1 || say "fault test failed"
+fi
+if has learn; then
+  say "learned decision trust (every node: own adapter, equal weights, learn from answers, learned trust)"
+  ./experiments/run_nodes.sh "$TAG" serve local > /dev/null
+  wait_sidecars || say "sidecars not ready"
+  say "$(wait_registries)"
+  $PY experiments/learn_decision_trust.py --tag "$TAG" --test "${TEST:-200}" --learn "${LEARN:-100}" > "$L/learn_decision_trust.log" 2>&1 || say "learning trust failed, see $L/learn_decision_trust.log"
+  ./experiments/stop_nodes.sh "$TAG" serve > /dev/null
 fi
 if has tables; then
   say "tables and figures"

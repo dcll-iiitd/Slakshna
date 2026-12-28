@@ -1,0 +1,65 @@
+# Settings for training the reranker on IITD's IL-PCSR cases with Bhaskera.
+# The recipe is BharatGen's L0 (their reranker_training.py and il-pcsr.json). Only the data differs.
+# Paths start from the repo's top folder. Start training from that folder:
+#   PYTHONPATH="$PWD/scripts" bhaskera-train --config scripts/reranker_il_pcsr.yaml --num-workers 1 --max-failures 0
+
+task: reranker
+
+plugins:
+  optimizers: [reranker_addon]   # loads scripts/reranker_addon.py
+
+model:
+  name: ml_models/qwen3-reranker-yes-no-head   # made by scripts/check_reranker_head.py
+  dtype: bfloat16
+
+data:
+  train_path: data_il_pcsr/train.jsonl   # made by scripts/prepare_il_pcsr_reranker.py
+  val_path: data_il_pcsr/dev.jsonl       # dev cases, to follow progress; never the test cases
+
+reranker:
+  loss: pointwise         # yes/no error on each document
+  group_size: 4           # 1 correct + 3 wrong documents
+  max_length: 8192        # tokens per judgment + document pair
+  eval_ks: [1, 4]
+  eval_batch_size: 4      # the default, 64, would not fit in our GPU's memory
+  eval_at_end: false      # the check at step 300 is already the final one
+
+lora:
+  enabled: true
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, v_proj]
+
+training:
+  batch_size: 1           # 1 example at a time ...
+  grad_accum: 8           # ... and 8 examples per training step
+  max_steps: 300
+  num_epochs: 1           # 300 steps use 2,400 of the 3,592 examples
+  warmup_steps: 20
+  lr: 0.0001
+  weight_decay: 0.01
+  grad_clip: 1.0
+  seed: 13
+  optimizer:
+    backend: torch
+    class_name: AdamW
+    kwargs:
+      betas: [0.9, 0.999]   # Bhaskera's default is [0.9, 0.95]
+  distributed:
+    strategy: ddp
+
+evaluation:
+  enabled: true
+  validation:
+    every_n_steps: 100
+
+checkpoint:
+  save_dir: ml_states/il_pcsr_L0   # Git ignores ml_states/
+
+logging:
+  tracker: null           # no online tracker
+  run_name: il_pcsr_L0
+
+monitoring:
+  dashboard: false        # it would be open to the network
